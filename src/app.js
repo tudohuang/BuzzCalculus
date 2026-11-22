@@ -282,6 +282,7 @@
     classic_theory: { label: t("經典定理與觀念"), note: t("L'Hôpital、均值定理、連續性、曲線分析"), tags: ["lhopital", "mvt", "rolle", "continuity", "ivt", "concavity", "inflection", "asymptote", "squeeze"] },
     vector_theorems: { label: t("向量三大定理"), note: t("Green、Stokes、散度定理"), tags: ["line-integral", "green-theorem", "stokes-theorem", "divergence-theorem", "surface-integral", "flux", "conservative-field"] },
     integral_applications: { label: t("積分應用"), note: t("弧長 / 旋轉體 / 平均值 / Riemann 和"), tags: ["arc-length", "solid-of-revolution", "surface-area", "average-value", "riemann-sum", "area"] },
+    solid_volume: { label: t("立體體積"), note: t("兩圓柱相交、斜切的杯子、鑽洞的球：每題都有 3D 模型可以切片"), tags: ["solid-volume"] },
     sequences: { label: t("數列與遞迴"), note: t("數列極限、遞迴式、夾擠"), tags: ["sequence", "recursive"] },
     applied_story: { label: t("應用情境"), note: t("運動、冷卻、做功、濃度、邊際"), tags: ["story-problem"] },
     graph_reading: { label: t("看圖作答"), note: t("面積、極值、反曲點、累積函數"), tags: ["graph-reading"] },
@@ -308,7 +309,7 @@
     { label: t("極限與連續"), note: t("數列、定理、嚴格定義"), keys: ["sequences", "classic_theory", "analysis_intro"] },
     { label: t("微分"), note: t("鏈鎖律到應用題"), keys: ["chain", "applications", "parametric_polar", "total_differential"] },
     { label: t("積分技巧"), note: t("看到式子要用哪一招"), keys: ["substitution", "integration_by_parts", "partial_fraction", "trig_substitution", "kings_property", "frullani", "ode_style"] },
-    { label: t("積分應用與重積分"), note: t("算面積、體積、平均值"), keys: ["integral_applications", "double_integral", "multi_integral_advanced"] },
+    { label: t("積分應用與重積分"), note: t("算面積、體積、平均值"), keys: ["integral_applications", "solid_volume", "double_integral", "multi_integral_advanced"] },
     { label: t("級數"), note: t("判別、展開、冪級數"), keys: ["series_test", "convergence_tests", "endpoint_root", "taylor", "power_series", "special_functions"] },
     { label: t("多變數與向量"), note: t("偏導、極值、三大定理"), keys: ["multivariable", "hessian", "lagrange_multiplier", "jacobian_chain", "nabla_vector", "vector_theorems"] },
     { label: t("微分方程與複變"), note: t("大二會用到的那兩塊"), keys: ["ode_intro", "wronskian", "complex"] },
@@ -4360,7 +4361,7 @@
           </div>
         </div>
         <div class="library-prompt math-block" data-tex="${escapeAttr(problem.prompt)}"></div>
-        ${renderProblemGraph(problem)}
+        ${renderProblemGraph(problem, { solidReveal: true })}
         <div class="library-problem-foot">
           <div class="library-quality">
           <span class="solution-quality is-${quality.level}" title="${t("這題參考解說的完整度：完整＝有推導與提示；簡短＝一兩句；待補＝還沒寫")}">${escapeHtml(quality.label)}</span>
@@ -5809,7 +5810,7 @@
                 ${verifiedChip(current)}
               </div>
               <div class="prompt math-block" data-tex="${escapeAttr(current.prompt)}"></div>
-              ${["graphtap", "graphslope", "sketch", "epsilon"].includes(current.answerKind) ? "" : renderProblemGraph(current)}
+              ${["graphtap", "graphslope", "sketch", "epsilon"].includes(current.answerKind) ? "" : renderProblemGraph(current, { solidReveal: Boolean(quiz.feedback) })}
               <!-- 題目下面一條工具列：提示、跳過、規則。
                    提示本來是一張佔滿寬度的黃色橫幅，永遠亮著，跟題目搶視線；
                    跳過與規則則流放在頁尾，離作答區半個螢幕。三顆都是「作答時偶爾會按」

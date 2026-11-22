@@ -440,6 +440,35 @@ try {
   }
 }
 
+/* ── 五、立體上的積分（solidIntegral，立體體積包 sv-）───────────── */
+// 正向：已知體積要算得準（容差 1e-4：最差的情形是貼著邊的窄條，實測誤差 4e-5；錯的答案差的是百分比）；反向：常見的錯答案（忘了是正方形當成圓、少乘 2、球冠高度用錯）要差得夠遠；
+// 盒子太小（立體被截斷）一定要丟錯，絕不能回一個被截掉一塊的數。
+{
+  const solidCases = [
+    ["牟合方蓋 16/3", { region: ["x*x+z*z-1", "y*y+z*z-1"], box: [-1.05, 1.05, -1.05, 1.05, -1.05, 1.05] }, 16 / 3],
+    ["鑽穿的圓木 2π−16/3（中間 y = 0 那一片量零，不能被當成空段）", { region: ["x*x+y*y-1", "z*z-1", "1-(y*y+z*z)"], box: [-1.05, 1.05, -1.05, 1.05, -1.05, 1.05] }, 2 * Math.PI - 16 / 3],
+    ["甜甜圈（轉軸平放在 x 軸）2√2π²", { region: ["(sqrt(y*y+z*z)-sqrt(2))^2+x*x-1"], box: [-1.05, 1.05, -2.47, 2.47, -2.47, 2.47] }, 2 * Math.SQRT2 * Math.PI * Math.PI],
+    ["半個牟合方蓋的重心 3/8（比值）", { region: ["x*x+z*z-1", "y*y+z*z-1", "-z"], box: [-1.05, 1.05, -1.05, 1.05, -0.05, 1.05], f: "z", den: { region: ["x*x+z*z-1", "y*y+z*z-1", "-z"], box: [-1.05, 1.05, -1.05, 1.05, -0.05, 1.05] } }, 3 / 8]
+  ];
+  solidCases.forEach(([name, spec, expected]) => {
+    let value;
+    try { value = EXPLICIT_METHODS.solidIntegral(spec); } catch (error) { fail(`${name}：${error.message}`); return; }
+    if (!(Math.abs(value - expected) < 1e-4 * Math.abs(expected))) fail(`${name}：算出 ${value}，應該是 ${expected}`);
+  });
+  // 反向：錯的答案（把牟合方蓋當成球 4π/3、兩球透鏡只算一個球冠）—— 差距都要遠大於比對容差
+  [
+    ["牟合方蓋寫成內切球 4π/3", solidCases[0][1], (4 * Math.PI) / 3],
+    ["牟合方蓋寫成 16π/3", solidCases[0][1], (16 * Math.PI) / 3]
+  ].forEach(([name, spec, wrong]) => {
+    const value = EXPLICIT_METHODS.solidIntegral(spec);
+    if (Math.abs(value - wrong) < 1e-3 * Math.abs(wrong)) fail(`${name}：驗算器算出 ${value}，竟然對得上錯的答案`);
+  });
+  // 盒子太小：牟合方蓋放進 |z| ≤ 0.9 的盒子，必須丟錯
+  let threw = false;
+  try { EXPLICIT_METHODS.solidIntegral({ region: ["x*x+z*z-1", "y*y+z*z-1"], box: [-1.05, 1.05, -1.05, 1.05, -0.9, 0.9] }); } catch (error) { threw = true; }
+  if (!threw) fail("立體被盒子截斷（|z| ≤ 0.9）卻沒有丟錯 —— 會安靜地回一個少了上下兩片的體積");
+}
+
 console.log("驗算路徑自測");
 console.log(`  已知值      ${VALUE_CASES.length} 條`);
 console.log(`  是非判定    ${CLAIM_CASES.length} 條`);

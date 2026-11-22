@@ -1989,6 +1989,31 @@ button, [role="button"], a, summary, input, select, textarea { touch-action: man
   user-select: none;
 }
 
+/* 立體模型（src/solid3d.js）：沒打開時只有一顆按鈕；打開後左邊 3D、右邊截面 */
+.solid-slot { display: flex; justify-content: center; margin: 8px 0; }
+.solid-slot.is-open { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: start; justify-content: stretch; }
+.solid-stage { position: relative; }
+.solid-canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); touch-action: none; cursor: grab; -webkit-touch-callout: none; user-select: none; }
+.solid-canvas:active { cursor: grabbing; }
+.solid-hint { position: absolute; left: 10px; bottom: 6px; margin: 0; font-size: 12px; color: var(--muted); pointer-events: none; }
+.solid-controls { display: grid; gap: 8px; min-width: 0; }
+.solid-slice-row { display: grid; gap: 4px; font-size: 14px; }
+.solid-slice-row input { width: 100%; accent-color: var(--gold); }
+.solid-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; color: var(--muted); }
+.solid-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-left: 6px; }
+.solid-swatch.is-solid { background: var(--blue); }
+.solid-swatch.is-ghost { background: var(--line-strong); opacity: 0.6; }
+.solid-swatch.is-profile { background: var(--violet); }
+.solid-swatch.is-cut { background: var(--gold); }
+.solid-panel { display: grid; gap: 6px; }
+.solid-section, .solid-area { width: 100%; max-width: 300px; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.solid-readout { font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.solid-note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.55; }
+@media (max-width: 720px) {
+  .solid-slot.is-open { grid-template-columns: minmax(0, 1fr); }
+  .solid-panel { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+}
+
 /* 互動圖的外框也擋掉捲動手勢：手指從 svg 邊緣外 2px 起筆時，捲的是外框不是 svg */
 .problem-graph.is-interactive { touch-action: none; }
 .graph-sketch.is-erasing .problem-graph.is-interactive svg { cursor: cell; }

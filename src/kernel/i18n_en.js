@@ -114,6 +114,8 @@
     "Green、Stokes、散度定理": "Green, Stokes, divergence theorem",
     "積分應用": "Applications of integrals",
     "弧長 / 旋轉體 / 平均值 / Riemann 和": "Arc length, solids of revolution, averages, Riemann sums",
+    "立體體積": "Volumes of solids",
+    "兩圓柱相交、斜切的杯子、鑽洞的球：每題都有 3D 模型可以切片": "Crossed cylinders, tilted cups, drilled spheres: every problem has a 3D model you can slice",
     "數列與遞迴": "Sequences and recursions",
     "數列極限、遞迴式、夾擠": "Sequence limits, recursions, squeezing",
     "應用情境": "Applied settings",
@@ -1850,6 +1852,28 @@
     "讀取手寫 →": "Read handwriting →",
     "快速輸入": "Quick input",
     "退格": "Backspace",
+
+    "轉轉看 3D 模型": "Spin the 3D model",
+    "建模中…": "Building the model…",
+    "模型載不進來，再點一次": "The model did not load. Tap again",
+
+    // ── src/solid3d.js ──
+    "這題的立體描述讀不懂，先略過模型。": "This problem's solid could not be read, so the model is skipped.",
+    "可以拖曳旋轉的立體模型": "3D model you can drag to rotate",
+    "拖曳旋轉 · 滾輪或兩指縮放 · 切片拉到最右邊看整塊": "Drag to rotate · scroll or pinch to zoom · slide all the way right to see the whole solid",
+    "切片 {axis} =": "Slice {axis} =",
+    "切片位置": "Slice position",
+    "要求體積的立體": "The solid",
+    "原料（半透明）": "What it is cut from (translucent)",
+    "被轉的平面區域": "Region being rotated",
+    "截面": "Cross-section",
+    "截面形狀": "Cross-section shape",
+    "截面積 A 隨切片位置的變化": "Cross-section area A as the slice moves",
+    "截面積與累積體積在答完之後才顯示 —— 先自己想截面長什麼樣子。": "Areas and the running volume appear after you answer. First picture the cross-section yourself.",
+    "這個瀏覽器不支援 WebGL，看不到 3D 模型；截面圖照樣可以拖。": "This browser has no WebGL, so the 3D model is unavailable; the cross-section still works.",
+    "{axis} = {s} 的截面": "Cross-section at {axis} = {s}",
+    "截面積 A({axis}) ≈ {a}": "Area A({axis}) ≈ {a}",
+    "從左端累積到這裡的體積 ≈ {v}（整塊 ≈ {total}）": "Volume accumulated up to here ≈ {v} (whole solid ≈ {total})",
 
     // ── src/proof_lab_ui.js ──
     "直接": "Direct",

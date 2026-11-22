@@ -29,8 +29,8 @@ const REV_HEADER = "x-buzz-rev";
 
 // ── 產生區：node tools/build_sw_revisions.js（不要手改）──
 // 這一版：設定頁顯示「版本 v… · id · 日期」；id 是下面 REVISIONS 的雜湊，快取名跟著它變（每次部署內容有變就一定是新快取）。
-const BUILD = {"version":"v1.3.0","id":"72a581e0","date":"2026-10-13"};
-const CACHE_NAME = "buzzcalculus-v1.3.0-72a581e0";
+const BUILD = {"version":"v1.3.0","id":"41c515c1","date":"2026-10-13"};
+const CACHE_NAME = "buzzcalculus-v1.3.0-41c515c1";
 // 安裝時預快取的核心（離線也能練題）。其他檔用到才快取 —— 見 REVISIONS。
 const APP_SHELL = [
   "./index.html",
@@ -126,7 +126,7 @@ const APP_SHELL = [
 ];
 // Service Worker 管的每一支檔 → 內容的 sha256 前 10 碼（空字串 = 每次安裝都重抓）。不在表上的請求交給瀏覽器。
 const REVISIONS = {
-  "./about.html": "8882ff4999",
+  "./about.html": "5e6e6fd754",
   "./assets/icon.svg": "e7e0dc9db8",
   "./assets/vendor/anime.min.js": "5cbda29ea5",
   "./assets/vendor/icons.js": "6c0c67b2d4",
@@ -153,10 +153,10 @@ const REVISIONS = {
   "./assets/vendor/katex/katex.min.css": "06b732aebc",
   "./assets/vendor/katex/katex.min.js": "9f45307c57",
   "./guide.html": "6598935c2f",
-  "./index.html": "d2670386ec",
+  "./index.html": "a28ebc73e6",
   "./manifest.webmanifest": "4f19816c8b",
   "./privacy.html": "904180e9b9",
-  "./src/app.js": "149ca4fea9",
+  "./src/app.js": "9e2d97a857",
   "./src/board_store.js": "402a9e9b08",
   "./src/course.js": "16be93013b",
   "./src/course_board.js": "b18dff0db2",
@@ -391,28 +391,28 @@ const REVISIONS = {
   "./src/kernel/derived_hints.js": "4d9e945921",
   "./src/kernel/equivalence.js": "cce0b64d63",
   "./src/kernel/i18n.js": "c7f4aad5f7",
-  "./src/kernel/i18n_en.js": "b1c426229f",
-  "./src/kernel/i18n_problems_en.js": "8374731efd",
-  "./src/kernel/i18n_text_en.js": "7abac76194",
-  "./src/kernel/i18n_text_more_en.js": "cb96b66c15",
+  "./src/kernel/i18n_en.js": "d8f99db264",
+  "./src/kernel/i18n_problems_en.js": "0305c98135",
+  "./src/kernel/i18n_text_en.js": "7da5bb9230",
+  "./src/kernel/i18n_text_more_en.js": "452f3e8a72",
   "./src/kernel/ink_read.js": "10f49b9d62",
   "./src/kernel/metrics.js": "815c8965eb",
-  "./src/kernel/origin.js": "73f0f93601",
+  "./src/kernel/origin.js": "75f31eca2b",
   "./src/kernel/planner.js": "7de9b92876",
-  "./src/kernel/problem_profiles.js": "498378a2f1",
-  "./src/kernel/proof_lang.js": "e4535b366d",
+  "./src/kernel/problem_profiles.js": "449c1c7ca2",
+  "./src/kernel/proof_lang.js": "8096733569",
   "./src/kernel/proof_surface.js": "c94109dd8f",
   "./src/kernel/records_v2.js": "1b0cc9d4a6",
-  "./src/kernel/rubric.js": "77ec4b9a3c",
+  "./src/kernel/rubric.js": "81c502febc",
   "./src/kernel/rubric_reviewed.js": "acb0e0522c",
   "./src/kernel/sampler.js": "794635d29f",
   "./src/kernel/session.js": "19d842a952",
-  "./src/kernel/skill_graph.js": "ae5c318532",
+  "./src/kernel/skill_graph.js": "6219b0642b",
   "./src/kernel/skill_tags.js": "17fe0bd9a8",
   "./src/kernel/tag_labels.js": "7ef8f36a3a",
   "./src/kernel/tex_lite.js": "242ffef829",
-  "./src/kernel/uid_map.js": "260a3d1751",
-  "./src/kernel/verified_answers.js": "e17c81ac9f",
+  "./src/kernel/uid_map.js": "ed361b9d31",
+  "./src/kernel/verified_answers.js": "8b953fc05d",
   "./src/problem_advanced_analysis.js": "4504108060",
   "./src/problem_analysis_pack.js": "2810e169e8",
   "./src/problem_applied_graph_pack.js": "2669709275",
@@ -436,7 +436,7 @@ const REVISIONS = {
   "./src/problem_graph_interactive_pack.js": "b1dabd459e",
   "./src/problem_hard_expansion.js": "1760a169e0",
   "./src/problem_hardcore_50.js": "9a928fd7f0",
-  "./src/problem_integrals_hard.js": "1fe5c4a91f",
+  "./src/problem_integrals_hard.js": "fc8a87ff46",
   "./src/problem_lecture_pack.js": "b324ded871",
   "./src/problem_limit_beyond_taylor_pack.js": "dc7d928eb7",
   "./src/problem_longform_pack.js": "5345b6a101",
@@ -458,8 +458,9 @@ const REVISIONS = {
   "./src/search.js": "3d5da5d0ae",
   "./src/search_index.js": "a8ef1ffa9e",
   "./src/settings_page.js": "8dee4b9c9e",
-  "./src/share_cards.js": "fd7fd15d0a",
-  "./styles.css": "a3202d9e9f",
+  "./src/share_cards.js": "acf9f842d4",
+  "./src/solid3d.js": "29cf2a9734",
+  "./styles.css": "0ba3a48e8d",
   "./terms.html": "2432c43e77"
 };
 // ── 產生區結束 ──

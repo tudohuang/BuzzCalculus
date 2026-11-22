@@ -6,7 +6,7 @@
 // 為什麼放側表而不是寫進題目物件：題目物件多一個欄位就會改變抽題與 golden 測試的結果。
 // 內容的中繼資料一律走側表，這是專案的既有約定。
 //
-// 產生時的統計：4513 題中 4344 題通過，不符 0 題。
+// 產生時的統計：4535 題中 4366 題通過，不符 0 題。
 
 (function registerVerifiedAnswers() {
   "use strict";
@@ -3932,6 +3932,28 @@
     "sk-040",
     "sk-041",
     "sk-042",
+    "sv-app-001",
+    "sv-app-002",
+    "sv-cav-001",
+    "sv-cav-002",
+    "sv-cut-001",
+    "sv-cut-002",
+    "sv-cut-003",
+    "sv-cyl-001",
+    "sv-cyl-002",
+    "sv-cyl-003",
+    "sv-cyl-004",
+    "sv-cyl-005",
+    "sv-cyl-006",
+    "sv-rev-001",
+    "sv-rev-002",
+    "sv-rev-003",
+    "sv-rev-004",
+    "sv-rev-005",
+    "sv-sph-001",
+    "sv-sph-002",
+    "sv-sph-003",
+    "sv-sph-004",
     "tb-arc-001",
     "tb-arc-002",
     "tb-arc-003",
@@ -4361,6 +4383,6 @@
   window.BuzzVerifiedAnswers = {
     has: function (id) { return Boolean(id && SET[id]); },
     count: IDS.length,
-    total: 4513
+    total: 4535
   };
 })();

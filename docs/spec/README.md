@@ -41,23 +41,23 @@
 
 | 項目 | 數字 | 備註 |
 | --- | ---: | --- |
-| 題目總數 | 4581 | 純微積分；理科秒殺包已於 2026-08 移出 |
-| 答案通過獨立數值驗算 | 4344（95%） | 其餘是證明題與定性題，本質上沒有可比對的數值 |
-| 有 `source` | 4501 |  |
-| 有 `tags` | 4581 | distinct tag 1089 個，其中 978 個是技巧 tag |
-| 有 `solution` | 4581 | 單段文字 |
-| 有作者撰寫 `hints` | 3587 |  |
+| 題目總數 | 4603 | 純微積分；理科秒殺包已於 2026-08 移出 |
+| 答案通過獨立數值驗算 | 4366（95%） | 其餘是證明題與定性題，本質上沒有可比對的數值 |
+| 有 `source` | 4523 |  |
+| 有 `tags` | 4603 | distinct tag 1097 個，其中 978 個是技巧 tag |
+| 有 `solution` | 4603 | 單段文字 |
+| 有作者撰寫 `hints` | 3609 |  |
 | 有 `solutionSteps` | 2476 | 結構化步驟；側表 problem_solution_steps.js 的每一步由 validate_solution_steps 數值驗算 |
 | 證明題 | 60 | Lean 題 2026-10-23 拔掉 |
-| `src/app.js` | 15258 行 | 單一 IIFE，拆分進行中 |
-| `styles.css` | 12176 行 |  |
+| `src/app.js` | 15259 行 | 單一 IIFE，拆分進行中 |
+| `styles.css` | 12201 行 |  |
 | 題庫檔 `src/problem_*.js` | 38 |  |
 | kernel 模組 `src/kernel/*.js` | 31 | 純函式層 |
 | CI 驗證器 `tools/` | 62 支 | validate / verify / smoke / e2e |
 
-**答案型別分佈**：`numeric` 2950、`text` 639、`expression` 496、`antiderivative` 197、`interval` 53、`set` 44、`sketch` 42、`worksheet` 42、`graphtap` 39、`graph` 26、`proof` 26、`epsilon` 17、`graphslope` 10。
+**答案型別分佈**：`numeric` 2972、`text` 639、`expression` 496、`antiderivative` 197、`interval` 53、`set` 44、`sketch` 42、`worksheet` 42、`graphtap` 39、`graph` 26、`proof` 26、`epsilon` 17、`graphslope` 10。
 
-**難度分佈**：R1 448 / R2 1031 / R3 1267 / R4 1190 / R5 467 / R6 178。
+**難度分佈**：R1 448 / R2 1031 / R3 1270 / R4 1197 / R5 475 / R6 182。
 rank 由 `src/kernel/rubric.js` 的三軸（步驟數 / 冷僻度 / 計算負擔）算出，
 不再由 tag 規則推導；黃金檔 `tools/golden/difficulty.json` 釘住分佈與錨點題。
 

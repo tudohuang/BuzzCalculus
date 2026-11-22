@@ -59,10 +59,12 @@ const BUDGETS = {
   // 已盡量沿用 pl-tutorial / pl-intro / pl-goal / first-steps。再撞頂該做的是
   // 把 styles.css 的三層歷史覆蓋（見 duolingo-path-design 那次的教訓）清一輪。
   // 2026-10-23 310 → 314：證明梯子的卡片與格子、題解的常見錯法（約 2.6KB）
-  "樣式 styles.css": { pattern: /^styles\.css$/, budget: 314 * 1024, fromCss: true },
+  // 2026-11-22 314 → 316：立體模型（3D 檢視器與截面圖）的版面，約 1.6KB。
+  "樣式 styles.css": { pattern: /^styles\.css$/, budget: 316 * 1024, fromCss: true },
   // 2026-10-21 300 → 304：證明訓練表的精選清單（proof_lab_ui.js 的 SHELF，45 題 id）。
   // 2026-10-23 304 → 307：證明題庫的梯子（首頁八張卡、題目頁「第幾級教什麼」、通過後接下一級；proof_lab_ui.js）
-  "其他 src 腳本": { pattern: /^src\//, budget: 307 * 1024, catchAll: true },
+  // 2026-11-22 307 → 309：share_cards.js 題卡上的「轉轉看 3D 模型」按鈕與點了才載的 loader（約 1.9KB；模型本身在 solid3d.js，延後載入）。
+  "其他 src 腳本": { pattern: /^src\//, budget: 309 * 1024, catchAll: true },
   // 2026-09-24 新增這一類：index.html 上 type="text/lazy" 的檔案瀏覽器不會在首屏抓，
   // 進到需要它的頁面才載（目前是證明引擎三支）。它們跟首屏無關，預算也不該跟首屏的檔搶 ——
   // 但仍然要有上限：延後載入不是「隨便長」的許可證，載入那一刻使用者還是要等。
@@ -195,6 +197,9 @@ const BUDGETS = {
   // 2026-10-09 新增：課程的圖（course_figures.js，約 15KB，figures 與 8 種 widget 的畫法）。從 course_v2_ui.js 搬出來：
   // 課程組到了 140 / 140KB，而沒有圖的課、只看課程表的人都不用它。有圖或有分節的課打開時才抓。上限留約五成。
   "延後載入：課程的圖": { pattern: /^$/, budget: 24 * 1024, lazy: "figures" },
+  // 2026-11-22 新增：立體模型（src/solid3d.js，約 28KB、三成是註解）。題卡上點「轉轉看 3D 模型」才抓 ——
+  // 自己寫的 WebGL（marching tetrahedra＋切片），不用 600KB 的 Three.js。上限留約兩成。
+  "延後載入：立體模型": { pattern: /^$/, budget: 34 * 1024, lazy: "solid" },
   // 2026-10-09 課文改成按章分檔（原本按 Stage：Stage 12 已經 398 / 450KB，分節推到全部的課之後每課多 4–5KB，
   // 最大的 Stage 會到 600KB 以上）。打開某一課只抓那一章 —— 使用者等的是「一章」，所以上限管最大的那一支。
   // 改的時候：最大的一章是 11D（Gamma 與 Beta，9 課）58KB；每課加上分節與旁白起訖約 +5KB → 約 105KB。上限 160KB。

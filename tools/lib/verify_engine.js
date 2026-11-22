@@ -3871,6 +3871,23 @@ const EXPLICIT_METHODS = {
     return (2 * total.value) / (points * Math.pow(radius, spec.n));
   },
 
+  // 立體上的積分 ∭_R f dV（立體體積包 sv-）。R 是一串 g ≤ 0（JS 語法，跟 3D 模型同一份）；
+  // f 省略就是體積。den：比值題的分母（另一個立體，例如牟合方蓋比內切球）；mul：乘一個常數（÷π 之類）。
+  // 盒子碰到立體＝立體被截斷，丟錯讓這題回報無法驗證，絕不給一個被截掉一塊的數。
+  solidIntegral: (spec) => {
+    const { makeSolid } = require("./solid_integral.js");
+    const run = (s) => {
+      const solid = makeSolid({ ...s, order: s.order || spec.order });
+      const touch = solid.touchesBox();
+      if (touch) throw new Error(`立體碰到盒子邊（${touch.map((v) => v.toFixed(3)).join(", ")}），盒子要再大一點`);
+      return solid.integral();
+    };
+    let value = run(spec);
+    if (spec.den) value /= run(spec.den);
+    if (spec.mul !== undefined) value *= Number(spec.mul);
+    return value;
+  },
+
   // 二重積分：對內層先積，再對外層積
   double: (spec) => {
     const f = latex.compile(spec.f, [spec.u, spec.v]);

@@ -1853,3 +1853,391 @@
     ...problem
   })));
 })();
+
+// ════════════════════════════════════════════════════════════════════
+// 立體體積包（sv-，2026-11-22）：22 題刁鑽的體積應用題，每一題都帶 3D 模型（problem.solid）。
+//
+// 盤點：題庫 4,581 題裡帶「體積」的約 150 題，幾乎全是「y = f(x) 繞 x 軸」與「柱座標套公式」——
+// 會算，但沒練到最難的那一步：**看出截面長什麼樣子**。兩根圓柱的交集、斜切的杯子、鑽了洞的球，
+// 卡住人的從來不是積分，是想像不出那塊東西。所以這一包每題都有可以轉的模型與可以拖的切片
+// （src/solid3d.js，點了才載）；答完之後切片旁邊會畫 A(t) 與累積體積 —— 「體積 = 截面積的積分」
+// 直接看得見。
+//
+// 七種題型：
+//   圓柱相交（牟合方蓋、三圓柱、斜交 60°、鑽穿的圓木、祖暅的截面比、半塊的重心）
+//   球的切割（Viviani 窗、兩球透鏡、餐巾環、球∩錐∩柱外）
+//   斜切與液面（傾斜的杯子、橫躺的油槽、立方體的中段）
+//   祖暅原理（斜圓錐、扭轉的塔）
+//   刁鑽的旋轉體（立方體繞體對角線、繞斜線 y = x、心臟線、甜甜圈的內半、Pappus）
+//   物理（旋轉的水桶、抽水做功）
+//
+// 驗算：problem.solid.region 是一串 g ≤ 0（跟模型同一份），verify 的 solidIntegral 從這串不等式
+// 直接數值算 ∭ f dV（tools/lib/verify_engine.js）——不看作者的截面公式，也不看答案怎麼推的。
+// 不等式本身是題幹的重述（就像線積分包把曲線參數式寫進 verify）。
+// 寫法規則：min／abs 一律拆成幾條不等式（r² ≤ min(a, b) 寫成 r² ≤ a 與 r² ≤ b），
+// 驗算器靠「哪一條在擋」找扭折，藏在一條式子裡的扭折它看不到。
+(function () {
+  "use strict";
+
+  const SOURCE = "Buzz solid volume pack";
+  const problems = [];
+  const sq3 = Math.sqrt(3), sq2 = Math.SQRT2;
+
+  // 立體 → 驗算規格：同一份 region／box；extra 放驗算專用的欄位（積分順序、被積函數、比值的分母）
+  function add(p) {
+    const tags = [...(p.tags || []), "solid-volume", "volume", `rank-${p.rank}`];
+    if (p.rank >= 5) tags.push("boss-rank");
+    if (p.rank === 6) tags.push("boss-plus");
+    // tol 1e-4：三層數值積分在貼著邊的窄條上最差 4e-5；錯的答案（把截面當圓、少乘 2）差的是百分比
+    const verify = { m: "solidIntegral", region: p.solid.region, box: p.solid.box, tol: 1e-4, ...(p.check || {}) };
+    const { check, ...rest } = p;
+    problems.push({ source: SOURCE, topic: "integrals", answerKind: "numeric", difficulty: Math.min(4, p.rank), ...rest, tags, verify });
+  }
+  // 圓周上的點（給 profiles 畫被轉的那塊平面區域）
+  const ring = (n, fn) => Array.from({ length: n }, (_, k) => fn((2 * Math.PI * k) / n));
+
+  /* ═══════════ 一、圓柱相交 ═══════════ */
+
+  add({
+    id: "sv-cyl-001", rank: 4, timeLimit: 240,
+    prompt: "\\text{兩根半徑 }1\\text{ 的實心圓柱 }x^2+z^2\\le1\\text{ 與 }y^2+z^2\\le1\\text{ 互相垂直地穿過彼此。求兩者共同部分的體積}",
+    answer: "16/3",
+    tags: ["cross-section", "steinmetz"],
+    hints: ["不要用圓柱座標硬算。拿水平面 z = 常數去切，兩根圓柱各自對 x、y 有什麼限制？", "截面是一個正方形。邊長是多少？"],
+    solution: "水平面 z 切下去：第一根圓柱給 |x| ≤ √(1−z²)，第二根給 |y| ≤ √(1−z²)。截面是邊長 2√(1−z²) 的正方形，A(z) = 4(1−z²)。V = ∫₋₁¹ 4(1−z²) dz = 16/3。這塊叫「牟合方蓋」。",
+    solid: {
+      region: ["x*x+z*z-1", "y*y+z*z-1"], box: [-1.05, 1.05, -1.05, 1.05, -1.05, 1.05],
+      ghosts: [{ region: ["x*x+z*z-1", "y*y-2.56"], box: [-1.1, 1.1, -1.7, 1.7, -1.1, 1.1] }, { region: ["y*y+z*z-1", "x*x-2.56"], box: [-1.7, 1.7, -1.1, 1.1, -1.1, 1.1] }],
+      slice: { axis: "z", note: "高度 z 的截面：兩根圓柱各自管住 |x| ≤ √(1−z²) 與 |y| ≤ √(1−z²)，所以是邊長 2√(1−z²) 的正方形，A(z) = 4(1−z²)。圓的式子一個都不用出現。", noteEn: "The slice at height z: one cylinder forces |x| ≤ √(1−z²), the other |y| ≤ √(1−z²), so it is a square of side 2√(1−z²) and A(z) = 4(1−z²). No circle ever shows up." }
+    }
+  });
+
+  add({
+    id: "sv-cyl-002", rank: 6, timeLimit: 420,
+    prompt: "\\text{三根半徑 }1\\text{ 的實心圓柱，軸分別是 }x\\text{、}y\\text{、}z\\text{ 軸：}x^2+y^2\\le1,\\ y^2+z^2\\le1,\\ z^2+x^2\\le1\\text{。求三者共同部分的體積}",
+    answer: "8*(2-sqrt(2))",
+    tags: ["steinmetz", "symmetry", "cylindrical-coordinates"],
+    hints: ["對稱性：把立體切成 16 塊一樣的。取 x, y, z ≥ 0 而且 x ≥ y 的那一塊。", "在那一塊裡，三條限制只剩兩條真的在擋：r ≤ 1（xy 平面上的圓）與 z ≤ √(1 − x²)。用柱座標，x = r cos θ。"],
+    solution: "取 x ≥ y ≥ 0、z ≥ 0 的那 1/16：x ≥ y 時 y² + z² ≤ 1 會被 x² + z² ≤ 1 蓋過。柱座標 0 ≤ θ ≤ π/4、0 ≤ r ≤ 1、0 ≤ z ≤ √(1 − r²cos²θ)。對 r 積得 (1 − sin³θ)/(3cos²θ)；再對 θ 積：∫sec²θ = 1，∫sin³θ/cos²θ = −2 + 3/√2。V = 16 · (1 − (−2 + 3/√2))/3 = 16(1 − 1/√2) = 8(2 − √2)。",
+    solid: {
+      region: ["x*x+y*y-1", "y*y+z*z-1", "z*z+x*x-1"], box: [-1.05, 1.05, -1.05, 1.05, -1.05, 1.05],
+      ghosts: [{ region: ["x*x+y*y-1", "z*z-2.25"], box: [-1.1, 1.1, -1.1, 1.1, -1.6, 1.6] }],
+      slice: { axis: "z", note: "|z| ≥ 1/√2 時截面是整個落在單位圓裡的正方形；|z| < 1/√2 時正方形的四個角伸出圓外、被 x² + y² ≤ 1 切掉 —— 拖拖看，角被切掉的那一刻就是 A(z) 換公式的地方。", noteEn: "For |z| ≥ 1/√2 the slice is a square lying entirely inside the unit circle; for |z| < 1/√2 its four corners stick out and get trimmed by x² + y² ≤ 1. Drag the slider and watch the moment the corners get cut: that is where the formula for A(z) changes." }
+    }
+  });
+
+  add({
+    id: "sv-cyl-003", rank: 6, timeLimit: 360,
+    prompt: "\\text{兩根半徑 }1\\text{ 的實心圓柱，軸都在 }xy\\text{ 平面上、都通過原點，一根沿 }x\\text{ 軸，另一根沿 }\\left(\\tfrac12,\\tfrac{\\sqrt3}{2},0\\right)\\text{ 方向（兩軸夾 }60^\\circ\\text{）。求共同部分的體積}",
+    answer: "32*sqrt(3)/9",
+    tags: ["steinmetz", "cross-section"],
+    hints: ["還是用水平面 z 去切。每一根圓柱在高度 z 的截面是什麼形狀？", "兩條寬度一樣的帶子以夾角 θ 交叉，重疊的部分是菱形。它的面積是 w² / sin θ。"],
+    solution: "高度 z 時，每根圓柱的截面是一條寬 w = 2√(1−z²) 的帶子；兩條帶子夾 60° 交成菱形，面積 w²/sin 60° = 4(1−z²)·2/√3。V = (8/√3)∫₋₁¹(1−z²)dz = (8/√3)(4/3) = 32/(3√3) = 32√3/9。垂直相交是 sin 90° = 1 的特例（16/3）。",
+    solid: {
+      region: ["y*y+z*z-1", "x*x+y*y+z*z-(x/2+sqrt(3)*y/2)^2-1"], box: [-2.05, 2.05, -2.05, 2.05, -1.05, 1.05],
+      ghosts: [{ region: ["y*y+z*z-1", "x*x-6.25"], box: [-2.6, 2.6, -1.1, 1.1, -1.1, 1.1] }],
+      slice: { axis: "z", note: "截面是兩條寬 2√(1−z²) 的帶子交出來的菱形。菱形的高就是帶寬 w，底邊是 w / sin 60°，所以 A(z) = w²/sin 60°。", noteEn: "The slice is the rhombus where two strips of width 2√(1−z²) cross. Its height is the strip width w and its side is w / sin 60°, so A(z) = w²/sin 60°." }
+    },
+    check: { order: "zxy" }
+  });
+
+  add({
+    id: "sv-cyl-004", rank: 5, timeLimit: 300,
+    prompt: "\\text{一段實心圓木 }x^2+y^2\\le1,\\ -1\\le z\\le1\\text{（單位：分米），沿 }x\\text{ 軸方向用半徑 }1\\text{ 的鑽頭整個鑽穿，鑽掉 }y^2+z^2<1\\text{ 的部分。剩下的木頭有多少立方分米？}",
+    answer: "2*pi-16/3",
+    tags: ["steinmetz", "story-problem"],
+    hints: ["鑽掉的那一塊，是不是兩根垂直圓柱的共同部分？", "圓木的高度剛好是 2，鑽頭的圓柱在 |z| ≤ 1 內 —— 圓木的上下底有沒有截到鑽掉的那一塊？"],
+    solution: "鑽掉的是 x² + y² ≤ 1 與 y² + z² ≤ 1 的共同部分（|z| ≤ 1 自動成立），也就是牟合方蓋，體積 16/3。圓木本身 π · 1² · 2 = 2π。剩下 2π − 16/3 ≈ 0.95。",
+    solid: {
+      region: ["x*x+y*y-1", "z*z-1", "1-(y*y+z*z)"], box: [-1.05, 1.05, -1.05, 1.05, -1.05, 1.05],
+      ghosts: [{ region: ["y*y+z*z-1", "x*x-2.56"], box: [-1.7, 1.7, -1.1, 1.1, -1.1, 1.1] }],
+      slice: { axis: "z", note: "高度 z 的截面是單位圓盤挖掉中間一條 |y| < √(1−z²) 的帶子。越靠近上下底，帶子越窄、剩下的越多。", noteEn: "The slice at height z is the unit disk with the band |y| < √(1−z²) removed. Near the top and bottom the band gets thinner, so more wood is left." }
+    },
+    check: {}
+  });
+
+  add({
+    id: "sv-cyl-005", rank: 3, timeLimit: 150,
+    prompt: "\\text{牟合方蓋是兩根半徑 }r\\text{ 的圓柱垂直相交的共同部分，它的內切球半徑也是 }r\\text{。拿任何一個水平面去切，牟合方蓋的截面積與球的截面積的比值都一樣。這個比值是多少？}",
+    answer: "4/pi",
+    tags: ["cavalieri", "cross-section"],
+    hints: ["牟合方蓋在高度 z 的截面是正方形，球的截面是圓。兩者的「半徑」是同一個數嗎？", "正方形與它的內切圓。"],
+    solution: "高度 z 時，牟合方蓋的截面是邊長 2√(r²−z²) 的正方形，球的截面是半徑 √(r²−z²) 的圓 —— 正好是那個正方形的內切圓。面積比 4(r²−z²) : π(r²−z²) = 4 : π，跟 z 無關。祖暅原理：截面比處處相等，體積比也一樣，所以牟合方蓋 = (4/π)(4πr³/3) = 16r³/3。",
+    solid: {
+      region: ["x*x+z*z-1", "y*y+z*z-1"], box: [-1.05, 1.05, -1.05, 1.05, -1.05, 1.05],
+      ghosts: [{ region: ["x*x+y*y+z*z-1"], box: [-1.1, 1.1, -1.1, 1.1, -1.1, 1.1] }],
+      slice: { axis: "z", note: "金色的正方形套著半透明的球的截面（它的內切圓）。拖到哪一層都是正方形套內切圓，比值永遠是 4 : π。", noteEn: "The gold square always contains the sphere's slice as its inscribed circle. At every height it is a square around its incircle, so the ratio is always 4 : π." }
+    },
+    check: { order: "zxy", den: { region: ["x*x+y*y+z*z-1"], box: [-1.05, 1.05, -1.05, 1.05, -1.05, 1.05] } }
+  });
+
+  add({
+    id: "sv-cyl-006", rank: 5, timeLimit: 300,
+    prompt: "\\text{把牟合方蓋 }x^2+z^2\\le1,\\ y^2+z^2\\le1\\text{ 的上半塊（}z\\ge0\\text{）平放在桌上（桌面是 }z=0\\text{）。它的重心離桌面多高？（密度均勻）}",
+    answer: "3/8",
+    tags: ["centroid", "cross-section"],
+    hints: ["重心高度 = ∫z·A(z)dz ÷ ∫A(z)dz。A(z) 你在牟合方蓋那題算過。", "答案跟一個你很熟的立體一樣 —— 實心半球的重心也在這個高度。"],
+    solution: "A(z) = 4(1−z²)。體積 ∫₀¹ 4(1−z²)dz = 8/3；一次矩 ∫₀¹ 4z(1−z²)dz = 1。z̄ = 1 ÷ (8/3) = 3/8 —— 跟半徑 1 的實心半球一樣，因為兩者的截面積處處成比例（4 : π）。",
+    solid: {
+      region: ["x*x+z*z-1", "y*y+z*z-1", "-z"], box: [-1.05, 1.05, -1.05, 1.05, -0.05, 1.05],
+      slice: { axis: "z", note: "截面積 A(z) = 4(1−z²) 從桌面往上遞減：越低的地方越重，重心當然在一半（1/2）以下。", noteEn: "The area A(z) = 4(1−z²) shrinks going up: the bottom carries more mass, so the centroid sits below the halfway mark." }
+    },
+    check: { f: "z", den: { region: ["x*x+z*z-1", "y*y+z*z-1", "-z"], box: [-1.05, 1.05, -1.05, 1.05, -0.05, 1.05] } }
+  });
+
+  /* ═══════════ 二、球的切割 ═══════════ */
+
+  add({
+    id: "sv-sph-001", rank: 5, timeLimit: 360,
+    prompt: "\\text{球 }x^2+y^2+z^2\\le4\\text{ 被圓柱 }(x-1)^2+y^2\\le1\\text{ 截出的那一塊（同時在球裡與圓柱裡）。求它的體積}",
+    answer: "16*pi/3-64/9",
+    tags: ["cylindrical-coordinates", "viviani"],
+    hints: ["圓柱 (x−1)² + y² ≤ 1 在柱座標是 r ≤ 2cos θ，−π/2 ≤ θ ≤ π/2。", "對 r 積完會出現 1 − |sin θ|³。sin θ 在 θ < 0 是負的，絕對值要拆。"],
+    solution: "V = 2∫_{−π/2}^{π/2}∫₀^{2cos θ} √(4−r²) r dr dθ。內層 = (8 − 8|sin θ|³)/3。∫(1 − |sin θ|³)dθ = π − 4/3。V = (16/3)(π − 4/3) = 16π/3 − 64/9。這塊叫 Viviani 立體：圓柱在球面上剛好穿出一個「窗」。",
+    solid: {
+      region: ["x*x+y*y+z*z-4", "(x-1)^2+y*y-1"], box: [-0.05, 2.05, -1.05, 1.05, -2.05, 2.05],
+      ghosts: [{ region: ["x*x+y*y+z*z-4"], box: [-2.1, 2.1, -2.1, 2.1, -2.1, 2.1] }],
+      slice: { axis: "z", note: "高度 z 的截面是兩個圓盤的交集：圓柱的 (x−1)² + y² ≤ 1 與球的 x² + y² ≤ 4 − z²。|z| 小的時候整個圓柱圓盤都在裡面，|z| 大時被球的圓切掉一邊 —— 所以直接切片不好算，改用柱座標。", noteEn: "The slice at height z is the overlap of two disks: the cylinder's (x−1)² + y² ≤ 1 and the sphere's x² + y² ≤ 4 − z². For small |z| the whole cylinder disk fits, for large |z| the sphere trims one side. That is why slicing is awkward here and cylindrical coordinates win." }
+    }
+  });
+
+  add({
+    id: "sv-sph-002", rank: 4, timeLimit: 240,
+    prompt: "\\text{兩顆半徑 }2\\text{ 的實心球，球心相距 }2\\text{。求重疊部分的體積}",
+    answer: "10*pi/3",
+    tags: ["spherical-cap", "cross-section"],
+    hints: ["重疊部分是兩個一樣的球冠背對背黏起來。", "每個球冠的高是多少？球冠體積 πh²(3R − h)/3。"],
+    solution: "兩球交在中間的平面（離各球心 1）。每邊是半徑 2、高 h = 1 的球冠：π · 1² · (6 − 1)/3 = 5π/3。重疊 = 2 · 5π/3 = 10π/3。",
+    solid: {
+      region: ["x*x+y*y+z*z-4", "x*x+y*y+(z-2)^2-4"], box: [-2.05, 2.05, -2.05, 2.05, -0.05, 2.05],
+      ghosts: [{ region: ["x*x+y*y+z*z-4"], box: [-2.1, 2.1, -2.1, 2.1, -2.1, 2.1] }, { region: ["x*x+y*y+(z-2)^2-4"], box: [-2.1, 2.1, -2.1, 2.1, -0.1, 4.1] }],
+      slice: { axis: "z", note: "截面是圓盤，半徑由比較近的那個球面決定：z < 1 時看上面那顆（x² + y² ≤ 4 − (z−2)²），z > 1 時看下面那顆。z = 1 是最寬的地方。", noteEn: "Each slice is a disk whose radius comes from whichever sphere is closer: for z < 1 it is the upper ball (x² + y² ≤ 4 − (z−2)²), for z > 1 the lower one. z = 1 is the widest point." }
+    }
+  });
+
+  add({
+    id: "sv-sph-003", rank: 5, timeLimit: 300,
+    prompt: "\\text{沿著一顆實心球的直徑鑽一個圓柱形的洞。鑽完之後量到洞的長度是 }6\\text{ 公分，但球的半徑沒量。剩下的部分有多少立方公分？}",
+    answer: "36*pi",
+    tags: ["napkin-ring", "cross-section", "story-problem"],
+    hints: ["假設題目是對的：答案跟球的半徑無關。那就挑一個最方便的半徑。", "或者老實算：球半徑 R，洞的半徑² = R² − 9。高度 z 的截面是圓環，外半徑² 減內半徑² 是多少？"],
+    solution: "球半徑 R，洞長 6 ⇒ 洞半徑² = R² − 9。高度 z（|z| ≤ 3）的截面是圓環：π(R² − z²) − π(R² − 9) = π(9 − z²)，R 消掉了。V = ∫₋₃³ π(9 − z²)dz = 36π —— 跟一顆半徑 3 的實心球一樣大（取 R = 3 時洞的半徑是 0，剛好就是那顆球）。",
+    solid: {
+      region: ["x*x+y*y+z*z-25", "16-x*x-y*y"], box: [-5.05, 5.05, -5.05, 5.05, -3.2, 3.2],
+      ghosts: [{ region: ["x*x+y*y+z*z-25"], box: [-5.1, 5.1, -5.1, 5.1, -5.1, 5.1] }],
+      slice: { axis: "z", note: "模型用 R = 5 畫（洞的半徑 4）。每一層圓環的面積 π(9 − z²)，跟半徑 3 的球在同一高度的截面一模一樣 —— 換一顆更大的球，圓環變寬但變細，面積不變。", noteEn: "The model uses R = 5 (hole radius 4). Every ring has area π(9 − z²), exactly the slice of a radius-3 ball at the same height. A bigger ball makes the ring wider but thinner, and the area stays the same." }
+    },
+    check: {}
+  });
+
+  add({
+    id: "sv-sph-004", rank: 5, timeLimit: 300,
+    prompt: "\\text{求同時滿足 }x^2+y^2+z^2\\le4\\text{、}z\\ge\\sqrt{(x^2+y^2)/3}\\text{、}x^2+y^2\\ge1\\text{ 的立體體積（球裡、錐的上方、圓柱的外面）}",
+    answer: "20*sqrt(3)*pi/9-8*pi/3",
+    tags: ["cylindrical-coordinates", "cross-section"],
+    hints: ["柱座標：錐面是 z = r/√3，球面是 z = √(4 − r²)。對每個 r，z 從哪裡到哪裡？", "錐跟球在哪個 r 相交？那是 r 的上限；圓柱給下限 r = 1。"],
+    solution: "柱座標 r/√3 ≤ z ≤ √(4 − r²)；兩者交在 r² = 3。V = 2π∫₁^{√3} (√(4−r²) − r/√3) r dr = 2π[−(4−r²)^{3/2}/3 − r³/(3√3)]₁^{√3} = 2π(10/(3√3) − 4/3) = 20√3π/9 − 8π/3 ≈ 3.71。",
+    solid: {
+      region: ["x*x+y*y+z*z-4", "sqrt(x*x+y*y)/sqrt(3)-z", "1-(x*x+y*y)"], box: [-2.05, 2.05, -2.05, 2.05, -0.05, 2.05],
+      ghosts: [{ region: ["x*x+y*y+z*z-4", "-z"], box: [-2.1, 2.1, -2.1, 2.1, -0.1, 2.1] }],
+      slice: { axis: "z", note: "高度 z 的截面是圓環：內半徑 1（圓柱），外半徑取「錐給的 √3 z」與「球給的 √(4 − z²)」比較小的那個。z = 1 是兩者換手的地方，z < 1/√3 時錐太窄，截面是空的。", noteEn: "The slice at height z is a ring: inner radius 1 (the cylinder), outer radius the smaller of √3 z (from the cone) and √(4 − z²) (from the sphere). They swap at z = 1, and below z = 1/√3 the cone is too narrow so the slice is empty." }
+    },
+    check: {}
+  });
+
+  /* ═══════════ 三、斜切與液面 ═══════════ */
+
+  add({
+    id: "sv-cut-001", rank: 4, timeLimit: 240,
+    prompt: "\\text{半徑 }3\\text{、高 }10\\text{ 的圓柱形杯子裡有水。把杯子傾斜到水面一端剛好碰到杯口、另一端剛好通過杯底的一條直徑。杯裡還剩多少水？}",
+    answer: "60",
+    tags: ["cross-section", "story-problem", "wedge"],
+    hints: ["把杯底那條直徑放在 x 軸上。水面是一個平面，它在杯底高度 0、在杯口那一端高度 10。", "垂直於那條直徑（x 軸）切下去，截面是什麼形狀？"],
+    solution: "杯底圓 x² + y² ≤ 9，水面是平面 z = (10/3)y，水在 0 ≤ z ≤ (10/3)y（y ≥ 0）。垂直 x 軸的截面是直角三角形：底 √(9 − x²)、高 (10/3)√(9 − x²)，A(x) = (5/3)(9 − x²)。V = ∫₋₃³ (5/3)(9 − x²)dx = (5/3)·36 = 60。公式 2R²h/3，π 不見了。",
+    solid: {
+      region: ["x*x+y*y-9", "-z", "z-10*y/3"], box: [-3.05, 3.05, -0.05, 3.05, -0.05, 10.05],
+      ghosts: [{ region: ["x*x+y*y-9", "-z", "z-10"], box: [-3.1, 3.1, -3.1, 3.1, -0.1, 10.1] }],
+      slice: { axis: "x", note: "垂直杯底直徑切：每一片都是直角三角形，兩股 √(9 − x²) 與 (10/3)√(9 − x²)。三角形面積是「長度²」，積出來沒有 π —— 圓的周長從頭到尾沒用到。", noteEn: "Slice perpendicular to the diameter on the bottom: every piece is a right triangle with legs √(9 − x²) and (10/3)√(9 − x²). Triangle area is length squared, so no π appears: the circle's circumference is never used." }
+    }
+  });
+
+  add({
+    id: "sv-cut-002", rank: 4, timeLimit: 240,
+    prompt: "\\text{一個橫躺的圓柱形油槽，半徑 }1\\text{ 公尺、長 }4\\text{ 公尺，油深 }0.5\\text{ 公尺。槽裡有多少立方公尺的油？}",
+    answer: "4*pi/3-sqrt(3)",
+    tags: ["cross-section", "story-problem"],
+    hints: ["沿著油槽長度方向，每一片的形狀都一樣。只要算端面那一片（圓的一部分）的面積。", "弓形面積 = 扇形 − 三角形。圓心到油面的距離是 0.5。"],
+    solution: "端面是半徑 1 的圓，油面離圓心 0.5，弦對的圓心角 2π/3。弓形 = 扇形 π/3 − 三角形 (1/2)·sin(2π/3) = π/3 − √3/4。乘長度 4：4π/3 − √3 ≈ 2.46。",
+    solid: {
+      region: ["y*y+z*z-1", "x*x-4", "z+0.5"], box: [-2.05, 2.05, -1.05, 1.05, -1.05, 0.05],
+      ghosts: [{ region: ["y*y+z*z-1", "x*x-4"], box: [-2.1, 2.1, -1.1, 1.1, -1.1, 1.1] }],
+      slice: { axis: "z", note: "水平切：高度 z 的截面是長 4、寬 2√(1 − z²) 的長方形，z 從 −1 到 −0.5。也可以沿長度切（每片都是同一個弓形）—— 兩種切法答案一樣，後者快得多。", noteEn: "Horizontal slices: at height z the slice is a 4 by 2√(1 − z²) rectangle, for z from −1 to −0.5. You can also slice along the length (every piece is the same circular segment). Both give the same answer, the second is much faster." }
+    }
+  });
+
+  add({
+    id: "sv-cut-003", rank: 3, timeLimit: 150,
+    prompt: "\\text{單位立方體 }0\\le x,y,z\\le1\\text{ 夾在兩個平面 }x+y+z=1\\text{ 與 }x+y+z=2\\text{ 之間的部分，體積是多少？}",
+    answer: "2/3",
+    tags: ["cross-section", "symmetry"],
+    hints: ["切掉的兩塊各是什麼形狀？", "x + y + z ≤ 1 那一角是四面體，三條邊長都是 1。"],
+    solution: "x + y + z < 1 的那一角是直角四面體，體積 1/6；x + y + z > 2 那一角（對稱的另一端）也是 1/6。剩 1 − 1/3 = 2/3。沿 x + y + z = s 切，截面從三角形長成六邊形再縮回三角形 —— s = 3/2 時是正六邊形。",
+    solid: {
+      region: ["-x", "x-1", "-y", "y-1", "-z", "z-1", "1-(x+y+z)", "x+y+z-2"], box: [-0.05, 1.05, -0.05, 1.05, -0.05, 1.05],
+      ghosts: [{ region: ["-x", "x-1", "-y", "y-1", "-z", "z-1"], box: [-0.1, 1.1, -0.1, 1.1, -0.1, 1.1] }],
+      slice: { axis: "z", note: "水平截面是正方形被兩條斜線 x + y = 1 − z、x + y = 2 − z 切掉兩個角。從上往下拖：一開始被切掉左下角，最後被切掉右上角。", noteEn: "Each horizontal slice is the unit square with two corners cut off by the lines x + y = 1 − z and x + y = 2 − z. Drag from bottom to top: first the lower-left corner is cut, at the end the upper-right one." }
+    }
+  });
+
+  /* ═══════════ 四、祖暅原理 ═══════════ */
+
+  add({
+    id: "sv-cav-001", rank: 3, timeLimit: 150,
+    prompt: "\\text{底面是 }xy\\text{ 平面上的單位圓盤 }x^2+y^2\\le1\\text{、頂點在 }(3,0,4)\\text{ 的斜圓錐，體積是多少？}",
+    answer: "4*pi/3",
+    tags: ["cavalieri", "cross-section"],
+    hints: ["高度 z 的截面還是圓盤嗎？半徑多少？圓心在哪？", "截面積只看半徑，不看圓心在哪。"],
+    solution: "高度 z 的截面是半徑 1 − z/4 的圓盤，圓心在 (3z/4, 0)。面積 π(1 − z/4)²，跟頂點在 (0, 0, 4) 的直圓錐一模一樣。祖暅原理：V = (1/3)·π·1²·4 = 4π/3。",
+    solid: {
+      region: ["(x-3*z/4)^2+y*y-(1-z/4)^2", "-z", "z-4"], box: [-1.05, 3.1, -1.05, 1.05, -0.05, 4.05],
+      ghosts: [{ region: ["x*x+y*y-(1-z/4)^2", "-z", "z-4"], box: [-1.1, 1.1, -1.1, 1.1, -0.1, 4.1] }],
+      slice: { axis: "z", note: "半透明的是頂點在正上方的直圓錐。拖一下：金色截面跟它的截面一樣大，只是往旁邊滑了。每一層都一樣大，體積就一樣 —— 這就是祖暅原理（Cavalieri）。", noteEn: "The translucent shape is the right cone with its apex straight above. Drag the slider: the gold slice is the same size as the right cone's, just shifted sideways. Equal slices at every height mean equal volume. That is Cavalieri's principle." }
+    }
+  });
+
+  add({
+    id: "sv-cav-002", rank: 4, timeLimit: 200,
+    prompt: "\\text{一座扭轉的塔，高 }3\\text{。高度 }z\\text{（}0\\le z\\le3\\text{）的水平截面是邊長 }2\\left(1-\\tfrac z3\\right)\\text{、中心在 }z\\text{ 軸上的正方形，而且越往上轉得越多，到塔頂一共轉了 }90^\\circ\\text{。塔的體積是多少？}",
+    answer: "4",
+    tags: ["cavalieri", "cross-section"],
+    hints: ["轉多少度會改變截面的面積嗎？", "所以它跟哪一個不扭轉的立體一樣大？"],
+    solution: "旋轉不改變面積：A(z) = 4(1 − z/3)²，跟底面 2×2、高 3 的四角錐一樣。V = ∫₀³ 4(1 − z/3)² dz = 4 = (1/3)·4·3。扭不扭都一樣。",
+    solid: {
+      region: ["x*cos(PI*z/6)+y*sin(PI*z/6)-(1-z/3)", "-(x*cos(PI*z/6)+y*sin(PI*z/6))-(1-z/3)", "-x*sin(PI*z/6)+y*cos(PI*z/6)-(1-z/3)", "x*sin(PI*z/6)-y*cos(PI*z/6)-(1-z/3)", "-z", "z-3"],
+      box: [-1.45, 1.45, -1.45, 1.45, -0.05, 3.05],
+      slice: { axis: "z", note: "拖切片：金色正方形一邊縮小一邊轉。面積只跟邊長有關 —— 4(1 − z/3)²，跟一座不扭的四角錐每一層都一樣。", noteEn: "Drag the slice: the gold square shrinks and turns at the same time. Area only depends on the side length, 4(1 − z/3)², the same as an untwisted pyramid at every height." }
+    },
+    check: { order: "zxy" }
+  });
+
+  /* ═══════════ 五、刁鑽的旋轉體 ═══════════ */
+
+  // 立方體 [0,1]³ 的座標 q = x·u1 + y·u2 + z·u3（u3 是體對角線方向），給半透明的立方體用
+  const cubeQ = [
+    "x/sqrt(2)+y/sqrt(6)+z/sqrt(3)",
+    "-x/sqrt(2)+y/sqrt(6)+z/sqrt(3)",
+    "-2*y/sqrt(6)+z/sqrt(3)"
+  ];
+  add({
+    id: "sv-rev-001", rank: 6, timeLimit: 480,
+    prompt: "\\text{邊長 }1\\text{ 的正立方體繞著它的一條體對角線（連接兩個相對頂點的直線）轉一圈，掃過的立體體積是多少？}",
+    answer: "pi*sqrt(3)/3",
+    tags: ["solid-of-revolution", "cross-section"],
+    hints: ["沿對角線走到距離 s 的地方，切一刀垂直於對角線的平面。轉出來的截面是圓盤，半徑是立方體在這個平面上「離軸最遠的點」。", "最遠的點落在立方體的稜上。前 1/3 段是從頂點出發的三條稜（圓錐），中間 1/3 是另外六條稜（雙曲面）。"],
+    solution: "軸從頂點 O 出發，s ∈ [0, √3]。前段：稜 (t,0,0) 的 s = t/√3、離軸距離² = 2t²/3 = 2s²，是圓錐。中段：稜 (1,t,0) 的 s = (1+t)/√3、距離² = 1 + t² − (1+t)²/3。V = 2·π∫₀^{1/√3} 2s² ds + π∫_{1/√3}^{2/√3} (2s² − 2√3s + 2) ds = 2·4π/(9√3) + 5π/(9√3) = π/√3 = π√3/3 ≈ 1.81。",
+    solid: {
+      region: ["x*x+y*y-2*z*z", "x*x+y*y-(2*z*z-2*sqrt(3)*z+2)", "x*x+y*y-2*(sqrt(3)-z)^2", "-z", "z-sqrt(3)"],
+      box: [-0.88, 0.88, -0.88, 0.88, -0.05, 1.79],
+      ghosts: [{ region: cubeQ.flatMap((q) => [`-(${q})`, `${q}-1`]), box: [-0.9, 0.9, -0.9, 0.9, -0.05, 1.8] }],
+      slice: { axis: "z", note: "這裡把體對角線放在 z 軸上。截面圓的半徑² = min(2z², 2z² − 2√3z + 2, 2(√3 − z)²)：兩頭是圓錐、中間是單葉雙曲面（往內凹）。中間那一段最細的地方在 z = √3/2，半徑² 是 1/2。", noteEn: "Here the space diagonal lies on the z-axis. The slice radius² is min(2z², 2z² − 2√3z + 2, 2(√3 − z)²): cones at both ends and a one-sheet hyperboloid (curving inward) in the middle. The waist is at z = √3/2 with radius² 1/2." }
+    },
+    // 這一題的 tol 放寬到 1e-3：三層積分在對角線兩個換手點附近收斂慢（實測 4.8e-4）。
+    // 答案另外用「沿 12 條稜取最遠點」的暴力法驗過（π/√3，差 1e-11）；最近的錯答案 π√2/3 差 18%。
+    check: { tol: 1e-3 }
+  });
+
+  // y = x 與 y = x² 之間的區域，換成「沿軸 s、離軸 d」的座標：拋物線上 t ↦ s = (t+t²)/√2, d = (t−t²)/√2
+  const tOf = "((-1+sqrt(1+4*sqrt(2)*x))/2)";
+  add({
+    id: "sv-rev-002", rank: 6, timeLimit: 420,
+    prompt: "\\text{直線 }y=x\\text{ 與拋物線 }y=x^2\\text{ 圍成的區域，繞直線 }y=x\\text{ 旋轉一圈。求旋轉體的體積}",
+    answer: "pi*sqrt(2)/60",
+    tags: ["solid-of-revolution", "parametric"],
+    hints: ["轉軸是斜的。換成沿著軸的座標 s 與離軸的距離 d：拋物線上的點 (t, t²) 的 s = (t + t²)/√2、d = (t − t²)/√2。", "V = π∫d² ds；用 t 當參數，ds = (1 + 2t)/√2 dt。"],
+    solution: "V = π∫₀^{√2} d² ds = π∫₀¹ ((t − t²)²/2)·((1 + 2t)/√2) dt = (π/(2√2))∫₀¹ (t² − 3t⁴ + 2t⁵) dt = (π/(2√2))(1/3 − 3/5 + 1/3) = (π/(2√2))(1/15) = π/(30√2) = π√2/60。",
+    solid: {
+      region: [`y*y+z*z-((${tOf}-${tOf}^2)/sqrt(2))^2`, "-x", "x-sqrt(2)"], box: [-0.05, 1.47, -0.2, 0.2, -0.2, 0.2],
+      profiles: [{ pts: [...Array.from({ length: 33 }, (_, k) => { const s = k / 32; return [(s + s * s) / sq2, (s - s * s) / sq2, 0]; })] }],
+      slice: { axis: "x", note: "模型把轉軸 y = x 放平成 x 軸（紫色是被轉的那塊區域，躺在 z = 0 平面上）。每一片截面是圓盤，半徑是拋物線離直線的距離 (t − t²)/√2 —— 最胖的地方在 t = 1/2。", noteEn: "The model lays the axis y = x flat along the x-axis (the violet region is what gets spun, lying in the plane z = 0). Each slice is a disk whose radius is the distance (t − t²)/√2 from the parabola to the line, fattest at t = 1/2." }
+    }
+  });
+
+  add({
+    id: "sv-rev-003", rank: 5, timeLimit: 360,
+    prompt: "\\text{心臟線 }r=1+\\cos\\theta\\text{ 圍成的區域，繞極軸（}x\\text{ 軸）旋轉一圈。求旋轉體的體積}",
+    answer: "8*pi/3",
+    tags: ["solid-of-revolution", "polar-curve", "spherical-coordinates"],
+    hints: ["極座標的扇形 dθ、半徑 r 繞極軸轉，掃出的體積是 (2π/3) r³ sin θ dθ（球座標 ∫ρ² sin φ dρ 的那一圈）。", "∫₀^π (1 + cos θ)³ sin θ dθ，令 u = 1 + cos θ。"],
+    solution: "球座標：V = ∫₀^{2π}∫₀^π∫₀^{1+cos θ} ρ² sin θ dρ dθ dφ = (2π/3)∫₀^π (1 + cos θ)³ sin θ dθ。u = 1 + cos θ：∫₀² u³ du = 4。V = 8π/3。",
+    solid: {
+      region: ["x*x+y*y+z*z-sqrt(x*x+y*y+z*z)-x"], box: [-0.4, 2.05, -1.35, 1.35, -1.35, 1.35],
+      profiles: [{ pts: Array.from({ length: 49 }, (_, k) => { const th = (Math.PI * k) / 48; const r = 1 + Math.cos(th); return [r * Math.cos(th), r * Math.sin(th), 0]; }) }],
+      slice: { axis: "x", note: "沿 x 軸切：每片是圓盤或圓環（x < 0 那一小段，心臟線在原點附近折回來，截面中間是空的）。直接切片要解 r = 1 + cos θ 的反函數，很痛 —— 球座標一行就完。", noteEn: "Slicing along the x-axis gives disks, or rings for the short stretch with x < 0 where the cardioid folds back near the origin. Slicing directly means inverting r = 1 + cos θ, which hurts. Spherical coordinates finish it in one line." }
+    }
+  });
+
+  add({
+    id: "sv-rev-004", rank: 5, timeLimit: 300,
+    prompt: "\\text{圓盤 }(x-2)^2+z^2\\le1\\text{ 繞 }z\\text{ 軸轉一圈得到一個甜甜圈。求甜甜圈「靠內側的那一半」（到 }z\\text{ 軸的距離 }\\le2\\text{）的體積}",
+    answer: "2*pi^2-4*pi/3",
+    tags: ["solid-of-revolution", "pappus", "shell-method"],
+    hints: ["整個甜甜圈是 2π · 2 · π = 4π²，但內外兩半不一樣大 —— 內半圈比較短。", "Pappus：被轉的半圓盤，重心離自己的直徑 4/(3π)。內半的重心離 z 軸多遠？"],
+    solution: "內半是半圓盤（面積 π/2）繞 z 軸轉，半圓盤的重心離 z 軸 2 − 4/(3π)。Pappus：V = 2π · (2 − 4/(3π)) · π/2 = 2π² − 4π/3 ≈ 15.55。外半是 2π² + 4π/3，兩半差 8π/3。",
+    solid: {
+      region: ["(sqrt(x*x+y*y)-2)^2+z*z-1", "x*x+y*y-4"], box: [-3.05, 3.05, -3.05, 3.05, -1.05, 1.05],
+      ghosts: [{ region: ["(sqrt(x*x+y*y)-2)^2+z*z-1"], box: [-3.1, 3.1, -3.1, 3.1, -1.1, 1.1] }],
+      profiles: [{ pts: ring(48, (th) => [2 + Math.cos(th), 0, Math.sin(th)]) }],
+      slice: { axis: "z", note: "高度 z 的截面是圓環：內半徑 2 − √(1 − z²)、外半徑 2（只留內半）。用殼層法更順：半徑 r 的殼高 2√(1 − (r−2)²)。", noteEn: "The slice at height z is a ring with inner radius 2 − √(1 − z²) and outer radius 2 (inner half only). Shells are smoother: the shell at radius r has height 2√(1 − (r−2)²)." }
+    },
+    check: {}
+  });
+
+  add({
+    id: "sv-rev-005", rank: 4, timeLimit: 200,
+    prompt: "\\text{圓盤 }(x-2)^2+y^2\\le1\\text{ 繞直線 }y=x\\text{ 旋轉一圈。求旋轉體的體積}",
+    answer: "2*sqrt(2)*pi^2",
+    tags: ["solid-of-revolution", "pappus"],
+    hints: ["Pappus 定理：V = (被轉的面積) × (重心走的路長)。", "圓心 (2, 0) 到直線 x − y = 0 的距離是多少？圓盤有沒有碰到轉軸？"],
+    solution: "圓心 (2, 0) 到 y = x 的距離 |2 − 0|/√2 = √2 > 1，圓盤沒碰到軸。V = π · 1² · 2π√2 = 2√2π² ≈ 27.9。",
+    solid: {
+      region: ["(sqrt(y*y+z*z)-sqrt(2))^2+x*x-1"], box: [-1.05, 1.05, -2.47, 2.47, -2.47, 2.47],
+      profiles: [{ pts: ring(48, (th) => [Math.cos(th), sq2 + Math.sin(th), 0]) }],
+      slice: { axis: "x", note: "模型把轉軸 y = x 放平成 x 軸，圓盤（紫色）中心離軸 √2。每片截面是圓環，面積 π((√2 + h)² − (√2 − h)²) = 4√2πh，h = √(1 − x²) —— 積起來剛好是「面積 × 2π × √2」。", noteEn: "The model lays the axis y = x flat along the x-axis; the violet disk's center is √2 from it. Each slice is a ring of area π((√2 + h)² − (√2 − h)²) = 4√2πh with h = √(1 − x²). Integrating gives exactly area × 2π × √2." }
+    }
+  });
+
+  /* ═══════════ 六、物理 ═══════════ */
+
+  add({
+    id: "sv-app-001", rank: 5, timeLimit: 300,
+    prompt: "\\text{半徑 }1\\text{ 公尺的直立圓柱桶，原本水深 }h\\text{ 公尺。讓桶繞中心軸等速旋轉，水面變成拋物面 }z=k(x^2+y^2)\\text{；轉到水面中心剛好碰到桶底時，桶邊的水位是 }4\\text{ 公尺（沒有溢出）。求 }h",
+    answer: "2",
+    tags: ["story-problem", "paraboloid", "cylindrical-coordinates"],
+    hints: ["水的體積不變。轉起來之後，水在拋物面的上方還是下方？", "水面中心最低、剛好碰到桶底，所以水在拋物面的下方：0 ≤ z ≤ k(x² + y²)。k 由桶邊的水位決定。"],
+    solution: "桶邊 r = 1 時 z = k = 4，水面 z = 4r²。水在水面下方：0 ≤ z ≤ 4r²（r ≤ 1）。V = ∫₀^{2π}∫₀¹ 4r² · r dr dθ = 2π。原本 V = π · 1² · h，所以 h = 2 —— 拋物面下的水剛好是外接圓柱的一半。",
+    solid: {
+      region: ["x*x+y*y-1", "-z", "z-4*(x*x+y*y)"], box: [-1.05, 1.05, -1.05, 1.05, -0.05, 4.05],
+      ghosts: [{ region: ["x*x+y*y-1", "-z", "z-4.4"], box: [-1.1, 1.1, -1.1, 1.1, -0.1, 4.5] }],
+      slice: { axis: "z", note: "水平切：高度 z 的截面是圓環，內半徑 √(z/4)（拋物面）、外半徑 1（桶壁），A(z) = π(1 − z/4)。從 0 積到 4 得 2π，就是水深 2 的那一桶水。", noteEn: "Horizontal slices: at height z the slice is a ring from radius √(z/4) (the paraboloid) out to 1 (the wall), A(z) = π(1 − z/4). Integrating from 0 to 4 gives 2π, which is the bucket filled to depth 2." }
+    },
+    check: { mul: 1 / Math.PI }
+  });
+
+  add({
+    id: "sv-app-002", rank: 4, timeLimit: 240,
+    prompt: "\\text{半徑 }3\\text{ 公尺的半球形水槽（開口朝上）裝滿水。要把水全部從槽口上方 }1\\text{ 公尺的出水管抽出去，需要做多少功（焦耳）？取 }\\rho g=9800\\text{ 牛頓／立方公尺}",
+    answer: "374850*pi",
+    tags: ["work", "story-problem", "cross-section"],
+    hints: ["槽口放在 z = 0，水在 −3 ≤ z ≤ 0。高度 z 那一層水要被抬多高？", "那一層的體積 π(9 − z²)dz，抬升距離 1 − z。"],
+    solution: "高度 z 的一層：體積 π(9 − z²)dz，要抬 1 − z。W = 9800π∫₋₃⁰ (1 − z)(9 − z²)dz = 9800π(18 + 81/4) = 9800π · 153/4 = 374850π ≈ 1.18 × 10⁶ J。",
+    solid: {
+      region: ["x*x+y*y+z*z-9", "z"], box: [-3.05, 3.05, -3.05, 3.05, -3.05, 0.05],
+      slice: { axis: "z", note: "每一層水是一片圓盤 π(9 − z²)，越深的層越小、但要抬得越高。這裡金色截面的累積是「體積」；功是每一層再乘上 9800·(1 − z)。", noteEn: "Each layer of water is a disk π(9 − z²): deeper layers are smaller but must be lifted farther. The running total shown here is volume; work multiplies each layer by 9800·(1 − z)." }
+    },
+    check: { f: "9800*(1-z)" }
+  });
+
+  if (typeof window !== "undefined") {
+    window.BUZZ_PROBLEMS = (window.BUZZ_PROBLEMS || []).concat(problems);
+  }
+})();

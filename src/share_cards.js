@@ -929,7 +929,50 @@
     `;
   }
 
-  window.BuzzGraphRender = { graphCurveFn, renderProblemGraph, renderMiniGraph, svgGraphContext, graphProblemFn, renderMasteryRadar, renderActivityHeatmap, renderSpeedQuadrant, renderSkillTable };
+  // 立體模型（problem.solid）：題卡上只放一顆按鈕，點了才載 src/solid3d.js（data-lazy="solid"）。
+  // 題目、錯題本、題庫三個地方都走 renderProblemGraph，所以掛在這裡一次就到齊；
+  // opts.reveal（答完／錯題本）才給截面積與累積體積。
+  function renderSolidSlot(problem, opts, escapeAttr) {
+    if (!problem || !problem.solid || !Array.isArray(problem.solid.region)) return "";
+    const reveal = opts && (opts.reveal || opts.solidReveal) ? "1" : "0";
+    return `<div class="solid-slot" data-solid-for="${escapeAttr(problem.id)}" data-reveal="${reveal}">
+      <button type="button" class="button solid-open" data-solid-open>${t("轉轉看 3D 模型")}</button>
+    </div>`;
+  }
+  function withSolid(problem, opts, escapeAttr) {
+    return renderProblemGraph(problem, opts, escapeAttr) + renderSolidSlot(problem, opts, escapeAttr);
+  }
+  let solidLoading = null;
+  function loadSolid() {
+    if (window.BuzzSolid) return Promise.resolve();
+    if (solidLoading) return solidLoading;
+    const tags = [...document.querySelectorAll('script[type="text/lazy"][data-lazy="solid"]')];
+    solidLoading = tags.reduce((chain, tag) => chain.then(() => new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = tag.getAttribute("src");
+      script.async = false;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    })), Promise.resolve()).catch((error) => { solidLoading = null; throw error; });
+    return solidLoading;
+  }
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("click", (event) => {
+      const button = event.target && event.target.closest && event.target.closest("[data-solid-open]");
+      if (!button) return;
+      const slot = button.closest(".solid-slot");
+      const problem = (window.BUZZ_PROBLEMS || []).find((p) => p.id === slot.dataset.solidFor);
+      if (!problem) return;
+      button.disabled = true;
+      button.textContent = t("建模中…");
+      loadSolid()
+        .then(() => window.BuzzSolid.mount(slot, problem, { reveal: slot.dataset.reveal === "1" }))
+        .catch(() => { button.disabled = false; button.textContent = t("模型載不進來，再點一次"); });
+    });
+  }
+
+  window.BuzzGraphRender = { graphCurveFn, renderProblemGraph: withSolid, renderMiniGraph, svgGraphContext, graphProblemFn, renderMasteryRadar, renderActivityHeatmap, renderSpeedQuadrant, renderSkillTable };
 })();
 
 /* ── 作圖題（answerKind: "sketch"）：在空的格子上把 f 畫出來 ──
