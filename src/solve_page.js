@@ -16,7 +16,7 @@
   const MODES = () => [["auto", tr("自動", "Auto")], ["d", tr("微分", "Derivative")], ["i", tr("積分", "Integral")], ["di", tr("定積分", "Definite")], ["l", tr("極限", "Limit")], ["tan", tr("切線", "Tangent")], ["tay", tr("泰勒", "Taylor")], ["curve", tr("曲線分析", "Curve")]];
   const EXAMPLES = () => [
     [tr("積分", "Integrals"), ["∫ x^2 e^x dx", "∫ e^x sin x dx", "∫ sqrt(1-x^2) dx", "∫ 1/(x^3+1) dx", "∫ sec(x)^3 dx", "∫ ln(x)^2 dx"]],
-    [tr("定積分", "Definite"), ["∫_0^pi x sin x/(1+cos(x)^2) dx", "∫_1^oo 1/x^2 dx", "∫_0^1 x ln x dx", "∫_0^oo e^(-x^2) dx"]],
+    [tr("定積分", "Definite"), ["∫_0^pi x sin x/(1+cos(x)^2) dx", "∫_1^oo 1/x^2 dx", "∫_0^1 x ln x dx", "∫_0^oo sin(x)/x dx", "∫_0^oo x^3/(e^x-1) dx", "∫_0^1 ln(1+x)/(1+x^2) dx"]],
     [tr("極限", "Limits"), ["lim x->0 (x - sin x)/x^3", "lim x->oo (1+1/x)^x", "lim x->oo (sqrt(x^2+x)-x)", "lim x->0 |x|/x"]],
     [tr("微分", "Derivatives"), ["d/dx x^x", "d/dx ln(sec x + tan x)", "d/dx sin(cos(x^2))", "d/dx ∫_0^{x^2} e^(t^2) dt"]]
   ];
@@ -89,7 +89,7 @@
   }
   // 「換我選」的選項：同一類規則的名字
   const POOL = {
-    i: () => [tr("變數變換（換元）", "Substitution"), tr("分部積分", "Integration by parts"), tr("部分分式", "Partial fractions"), tr("三角代換", "Trigonometric substitution"), tr("半角公式降次", "Half-angle identity"), tr("基本積分公式", "Table integral"), tr("長除法", "Long division"), tr("一項一項積", "Term by term"), tr("先乘開", "Expand first")],
+    i: () => [tr("變數變換（換元）", "Substitution"), tr("分部積分", "Integration by parts"), tr("部分分式", "Partial fractions"), tr("三角代換", "Trigonometric substitution"), tr("令 t = tan", "Let t = tan"), tr("半角公式降次", "Half-angle identity"), tr("基本積分公式", "Table integral"), tr("長除法", "Long division"), tr("一項一項積", "Term by term"), tr("先乘開", "Expand first")],
     l: () => [tr("羅必達", "L'Hôpital's rule"), tr("約掉公因式", "Cancel the common factor"), tr("乘共軛", "Multiply by the conjugate"), tr("等價無窮小", "Equivalent infinitesimals"), tr("夾擠定理", "Squeeze theorem"), tr("直接代入", "Direct substitution"), tr("上下同除最高次", "Divide by the top power"), tr("取 ln，寫成 e 的次方", "Rewrite as e to a power")],
     d: () => [tr("連鎖律", "Chain rule"), tr("乘法法則", "Product rule"), tr("商法則", "Quotient rule"), tr("對數微分", "Logarithmic differentiation"), tr("一項一項微", "Term by term"), tr("整理", "Simplify")]
   };

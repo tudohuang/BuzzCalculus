@@ -149,7 +149,7 @@
     if (is(c, 1)) return parts.length === 1 ? parts[0] : mk({ k: "*", a: parts });
     return mk({ k: "*", a: [c].concat(parts) });
   }
-  const positive = (b) => (isN(b) ? b.n > 0n : b.k === "s" ? b.v === "e" || b.v === "pi" : b.k === "^" ? positive(b.b) || (isInt(b.e) && b.e.n % 2n === 0n)
+  const positive = (b) => (isN(b) ? b.n > 0n : b.k === "f" && (b.f === "Gamma" || b.f === "zeta") ? true : b.k === "s" ? b.v === "e" || b.v === "pi" : b.k === "^" ? positive(b.b) || (isInt(b.e) && b.e.n % 2n === 0n)
     : b.k === "f" ? b.f === "cosh" || b.f === "abs" : b.k === "*" ? b.a.every(positive) : b.k === "+" ? b.a.every(positive) : false);
   function pow(b, e) {
     if (is(e, 0)) return ONE;
@@ -239,6 +239,12 @@
     }
     if (["sinh", "tanh", "asinh"].includes(f) && is(a, 0)) return ZERO;
     if (f === "cosh" && is(a, 0)) return ONE;
+    if (f === "Gamma" && isN(a)) {
+      if (isInt(a) && a.n > 0n && a.n < 60n) { let r = 1n; for (let i = 2n; i < a.n; i += 1n) r *= i; return rat(r); }
+      if (a.n > a.d) return mul(sub(a, ONE), fn("Gamma", sub(a, ONE)));
+      if (a.key === "1/2") return sqrt(PI);
+    }
+    if (f === "zeta" && isInt(a)) { const z = { 2: 6n, 4: 90n, 6: 945n, 8: 9450n }[Number(a.n)]; if (z) return mul(rat(1n, z), pow(PI, a)); }
     const inv = { asin: "sin", atan: "tan", acos: "cos" }[f];
     if (f === "sin" || f === "cos" || f === "tan") { if (a.k === "f" && a.f === `a${f}`) return a.a;
       if (a.k === "f" && a.f === "asin" && f === "cos") return sqrt(sub(ONE, pow(a.a, TWO)));
@@ -259,7 +265,7 @@
   // ── 走訪 ──
   function hasSym(x, v) {
     if (x.k === "n") return false;
-    if (x.k === "s") return v ? x.v === v : x.v !== "e" && x.v !== "pi";
+    if (x.k === "s") return v ? x.v === v : x.v !== "e" && x.v !== "pi" && x.v !== "gam";
     if (x.k === "+" || x.k === "*") return x.a.some((t) => hasSym(t, v));
     if (x.k === "^") return hasSym(x.b, v) || hasSym(x.e, v);
     if (x.k === "f") return hasSym(x.a, v);
@@ -289,7 +295,10 @@
   function size(x) { let n = 0; walk(x, () => { n += 1; }); return n; }
 
   // ── 求值（純數值；I、D、L 用數值方法）──
-  const CONST = { e: Math.E, pi: Math.PI, oo: Infinity };
+  const CONST = { e: Math.E, pi: Math.PI, oo: Infinity, gam: 0.5772156649015329 };
+  const LG = [676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  function gammaN(x) { if (x < 0.5) return Math.PI / (Math.sin(Math.PI * x) * gammaN(1 - x)); let a = 0.99999999999980993; const y = x - 1; LG.forEach((c, i) => { a += c / (y + i + 1); }); const t = y + 7.5; return Math.sqrt(2 * Math.PI) * t ** (y + 0.5) * Math.exp(-t) * a; }
+  function zetaN(s) { let z = 0; const N = 20; for (let n = 1; n < N; n += 1) z += n ** -s; return z + N ** (1 - s) / (s - 1) + N ** -s / 2 + s * N ** (-s - 1) / 12 - s * (s + 1) * (s + 2) * N ** (-s - 3) / 720; }
   // 沒指定值的字母（a、b、k…）：驗算時給一個固定的正數
   const PARAM = { a: 1.37, b: 0.83, c: 1.21, k: 1.63, m: 2.31, n: 3.17, p: 1.91, q: 0.71, r: 1.13, A: 1.17, B: 0.77, C: 0.0 };
   function ev(x, env) {
@@ -304,7 +313,7 @@
         if (x.b.k === "s" && x.b.v === "e") return Math.exp(ev(x.e, env));
         return Math.pow(b, ev(x.e, env));
       }
-      case "f": { const a = ev(x.a, env); return x.f === "ln" ? (a > 0 ? Math.log(a) : NaN) : Math[x.f](a); }
+      case "f": { const a = ev(x.a, env); return x.f === "ln" ? (a > 0 ? Math.log(a) : NaN) : x.f === "Gamma" ? gammaN(a) : x.f === "zeta" ? zetaN(a) : Math[x.f](a); }
       case "D": return derivAt((t) => ev(x.g, { ...env, [x.v]: t }), env[x.v]);
       case "I": return x.lo ? quad((t) => ev(x.g, { ...env, [x.v]: t }), ev(x.lo, env), ev(x.hi, env)) : NaN;
       default: return NaN;
@@ -534,8 +543,8 @@
   const recontent = (x) => (x.k === "*" ? mul(x.a.map(content)) : x.k === "^" && isInt(x.e) ? pow(content(x.b), x.e) : content(x));
 
   // ── TeX ──
-  const FN = { ln: "\\ln", sin: "\\sin", cos: "\\cos", tan: "\\tan", asin: "\\arcsin", acos: "\\arccos", atan: "\\arctan", sinh: "\\sinh", cosh: "\\cosh", tanh: "\\tanh", asinh: "\\operatorname{arsinh}" };
-  const GREEK = { pi: "\\pi", theta: "\\theta", oo: "\\infty", phi: "\\varphi" };
+  const FN = { Gamma: "\\Gamma", zeta: "\\zeta", ln: "\\ln", sin: "\\sin", cos: "\\cos", tan: "\\tan", asin: "\\arcsin", acos: "\\arccos", atan: "\\arctan", sinh: "\\sinh", cosh: "\\cosh", tanh: "\\tanh", asinh: "\\operatorname{arsinh}" };
+  const GREEK = { gam: "\\gamma", pi: "\\pi", theta: "\\theta", oo: "\\infty", phi: "\\varphi" };
   const DISPV = ["x", "t", "u", "w", "s", "theta", "y", "z"];
   function deg(t) { // 排序用：多項式次數高的在前，其他照複雜度
     if (isN(t)) return 0;
@@ -576,6 +585,7 @@
     return `\\lim_{${x.v}\\to ${tex(x.to)}${x.dir > 0 ? "^{+}" : x.dir < 0 ? "^{-}" : ""}} ${tx(x.g, x.g.k === "+" ? 1 : 0)}`;
   }
   function func(f, a, e, prec) {
+    if (f === "Gamma" || f === "zeta") return `${FN[f]}\\left(${tex(a)}\\right)${e ? `^{${tex(e)}}` : ""}`;
     if (f === "abs") { const s = `\\left|${tex(a)}\\right|`; return e ? `${s}^{${tex(e)}}` : s; }
     const h = FN[f] + (e ? `^{${tex(e)}}` : "");
     const simple = a.k === "s" || (a.k === "*" && a.a.length <= 3 && a.a.every((t) => (t.k === "n" && t.d === 1n && t.n > 0n) || t.k === "s")) ;

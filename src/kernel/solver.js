@@ -255,6 +255,7 @@
     let r = rep(q);
     if (!hasSym(r, v)) return r;
     // 三角恆等式
+    if (phi.k === "^" && isN(phi.e) && phi.b.k === "f" && phi.b.f === "tan") { const tu = pow(U, div(ONE, phi.e)); r = map(r, (n) => (n.k === "^" && isInt(n.e) && n.e.n % 2n === 0n && n.b.k === "f" && n.b.f === "cos" && eq(n.b.a, phi.b.a) ? pow(add(ONE, pow(tu, TWO)), rat(-n.e.n / 2n)) : n.key === phi.b.key ? tu : null)); if (!hasSym(r, v)) return r; }
     const trig = phi.k === "f" ? [phi.f, phi.a] : phi.k === "^" && is(phi.e, -1) && phi.b.k === "f" && phi.b.f === "cos" ? ["sec", phi.b.a] : null;
     if (trig) {
       const even = (n, f) => n.k === "^" && isInt(n.e) && n.e.n % 2n === 0n && n.b.k === "f" && n.b.f === f && eq(n.b.a, trig[1]);
@@ -271,7 +272,7 @@
       }));
       if (!hasSym(r, v)) return r;
     }
-    if (phi.k === "f" && (phi.f === "ln" || phi.f === "asin")) { const q0 = poly(phi.a, v, 2); if (q0 && q0.length === 2) { const w = phi.f === "ln" ? pow(E, U) : fn("sin", U); r = substVar(r, v, div(sub(w, q0[0]), q0[1])); if (!hasSym(r, v)) return r; } }
+    if (phi.k === "f" && (phi.f === "ln" || phi.f === "asin")) { const q0 = poly(phi.a, v, 2); if (q0 && q0.length === 2) { const w = phi.f === "ln" ? pow(E, U) : fn("sin", U); r = substVar(r, v, div(sub(w, q0[0]), q0[1])); if (phi.f === "asin") r = map(r, (n) => (n.k === "+" && C.same(n, pow(fn("cos", U), TWO), u) ? pow(fn("cos", U), TWO) : null)); if (phi.f === "asin") r = map(r, (n) => (n.k === "f" && n.f === "abs" && n.a.k === "f" && n.a.f === "cos" ? n.a : null)); if (!hasSym(r, v)) return r; } }
     // 反解 v：一次式、或 c·v^n + 常數
     let inner = phi, rhs = U;
     if (phi.k === "^" && isN(phi.e) && phi.b.k === "+") { inner = phi.b; rhs = pow(U, div(ONE, phi.e)); }
@@ -535,7 +536,9 @@
     let any = false; const h0 = map(g, (n) => { if (n.k === "f" && ["sinh", "cosh", "tanh"].includes(n.f) && hasSym(n, v)) { any = true; const p = pow(E, n.a), q = pow(E, neg(n.a)); const s = mul(HALF, sub(p, q)), c = mul(HALF, add(p, q)); return n.f === "sinh" ? s : n.f === "cosh" ? c : div(s, c); } return null; });
     if (!any || h0.key === g.key) return null; const k = S.kid(h0, v, d); return k ? proof(g, v, k.F, "i.algebra", tr("雙曲函數寫成指數", "Write hyperbolics as exponentials"), tr("sinh、cosh 都是 eˣ 的組合。", "sinh and cosh are built from eˣ."), { parts: I(h0, v), kids: [k] }) : null;
   }
-  const RULES = [ruleTable, ruleConst, ruleSum, ruleAlgebra, ruleUsub, ruleCyclic, ruleTrig, ruleRational, ruleParts, ruleRoot, ruleConj, ruleExp, ruleUsubLoose, ruleTrigSub, ruleExpand, ruleWeier, ruleHyp];
+  const XI = root.BuzzSolverInt || (typeof require === "function" ? require("./solver_int.js") : null);
+  const X = XI.rules({ proof, gauss });
+  const RULES = [ruleTable, X.expProd, X.rootTrig, X.xn, ruleConst, ruleSum, ruleAlgebra, ruleUsub, ruleCyclic, ruleTrig, X.trigNeg, ruleRational, X.biquad, X.powFactor, ruleParts, ruleRoot, X.rootFrac, ruleConj, ruleExp, X.prodSum, ruleUsubLoose, ruleTrigSub, X.euler, X.angles, X.tanSub, X.ansatz, ruleExpand, ruleWeier, ruleHyp];
 
   // 兩個兄弟積分用了同一個換元字母但定義不同：後面那個改名
   function rename(p, a, b) { const s = (x) => (x && x.k ? map(x, (n) => (n.k === "s" && n.v === a ? V(b) : n.k === "I" && n.v === a ? I(s(n.g), b, n.lo, n.hi) : null)) : x); const st = (z) => z.replace(new RegExp(`(^|[^a-zA-Z\\\\])${a}(?![a-zA-Z])|d${a}(?![a-zA-Z])`, "g"), (m, q) => (m[0] === "d" ? `d${b}` : `${q || ""}${b}`)); return { ...p, g: s(p.g), v: p.v === a ? b : p.v, F: s(p.F), parts: s(p.parts), aside: p.aside.map(st), kids: p.kids.map((k) => k && rename(k, a, b)), chain: p.chain && p.chain.map((c) => ({ ...c, e: s(c.e), aside: c.aside.map(st) })), sub: p.sub && { u: p.sub.u === a ? b : p.sub.u, phi: s(p.sub.phi), only: s(p.sub.only) } }; }
@@ -588,6 +591,11 @@
       const at = (env, full) => evv(map2(e, (t) => (t.k === "I" && !t.lo ? (full ? quad((s) => ev(t.g, { ...B, [t.v]: s }), A[t.v], B[t.v]) : 0) : null)), env);
       const got = at(B, true) - at(A, false);
       if (!Number.isFinite(got)) continue;
+      // 換元之後的區間可能橫跨好幾個數量級：段數加多結果就變 → 這一段不算
+      const fine = evv(map2(e, (t) => (t.k === "I" && !t.lo ? quad((s) => ev(t.g, { ...B, [t.v]: s }), A[t.v], B[t.v], 30) : null)), B) - at(A, false);
+      if (!close(got, fine, 1e-8)) continue;
+      // 一點點擾動就大變 → 這一段的數值不可靠，不拿來判對錯
+      if (Math.abs(got - want) > 1e-6 * Math.max(1e-3, Math.abs(want)) + 1e-9) { const w2 = { ...A }, b2 = { ...B }; defs.forEach((d) => { w2[d.u] *= 1 + 3e-14; b2[d.u] *= 1 - 3e-14; }); const g2 = evv(map2(e, (t) => (t.k === "I" && !t.lo ? quad((s) => ev(t.g, { ...B, [t.v]: s }), w2[t.v] === undefined ? a : w2[t.v], b2[t.v] === undefined ? b : b2[t.v]) : null)), b2) - evv(map2(e, (t) => (t.k === "I" && !t.lo ? 0 : null)), w2); if (!(Math.abs(g2 - got) < 1e-2 * Math.abs(got - want))) continue; }
       if (Math.abs(got - want) > 1e-6 * Math.max(1e-3, Math.abs(want)) + 1e-9) return false;
       n += 1;
     }
@@ -974,6 +982,19 @@
 
   // ═══ 定積分 ═══
   function definite(g, v, lo, hi) {
+    const ab = []; walk(g, (n) => { if (n.k === "f" && n.f === "abs" && hasSym(n.a, v)) ab.push(n); });
+    if (ab.length && !isInf(lo) && !isInf(hi) && ev(lo, {}) < ev(hi, {})) return splitAbs(g, v, lo, hi, ab);
+    return definite1(g, v, lo, hi);
+  }
+  function splitAbs(g, v, lo, hi, ab) {
+    const A = ev(lo, {}), B = ev(hi, {}); const cut = new Map(); let exact = true;
+    ab.forEach((n) => { if (n.a.k === "f" && ["sin", "cos", "tan"].includes(n.a.f) && lin(n.a.a, v)) { const p = lin(n.a.a, v); for (let k = -40; k <= 40; k += 1) { const x = div(sub(mul(add(rat(k), n.a.f === "cos" ? HALF : ZERO), PI), p[0]), p[1]); const y = ev(x, {}); if (y > A + 1e-9 && y < B - 1e-9) cut.set(x.key, x); } } else { const r = roots(n.a, v); if (!r.exact) exact = false; else r.list.forEach((x) => { const y = ev(x, {}); if (y > A + 1e-9 && y < B - 1e-9) cut.set(x.key, x); }); } });
+    const pts = [lo, ...[...cut.values()].sort((x, y) => ev(x, {}) - ev(y, {})), hi]; if (!exact || pts.length > 14) return { none: true, numeric: null };
+    const lines = []; const vals = []; for (let i = 0; i + 1 < pts.length; i += 1) { const m = (ev(pts[i], {}) + ev(pts[i + 1], {})) / 2; let h = g; ab.forEach((n) => { h = subst(h, n, ev(n.a, { [v]: m }) >= 0 ? n.a : neg(n.a)); }); const r = definite1(h, v, pts[i], pts[i + 1]); if (r.none || r.diverges) return r.diverges ? r : { none: true, numeric: null }; vals.push(r.val); lines.push({ tex: `${T(I(h, v, pts[i], pts[i + 1]))}=${T(r.val)}`, raw: `abs${i}`, title: tr("在變號的地方切開", "Split where the sign changes"), why: tr("每一段上絕對值裡面的正負固定，就能拆掉。", "On each piece the sign inside is fixed."), aside: r.F ? [`F=${T(r.F)}`] : [], rule: "i.ftc", ok: r.ok ? true : null }); }
+    const val = expand(add(vals)); let q = 0; for (let i = 0; i + 1 < pts.length; i += 1) q += tanhSinh((x) => ev(g, { [v]: x }), ev(pts[i], {}), ev(pts[i + 1], {})).v; if (!close(q, ev(val, {}), 1e-6)) return { none: true, numeric: q };
+    lines.push({ tex: `=${T(val)}`, raw: T(val), title: tr("加起來", "Add up"), why: "", aside: [], rule: "i.ftc", ok: true }); return { lines, F: null, val, numeric: q, ok: true };
+  }
+  function definite1(g, v, lo, hi) {
     const A = isInf(lo) ? infSign(lo) * Infinity : ev(lo, {}), B = isInf(hi) ? infSign(hi) * Infinity : ev(hi, {});
     const flip = A > B; const f = (x) => ev(g, { [v]: x });
     // 中間的奇點：分母多項式的有理根
@@ -981,12 +1002,17 @@
     const den = numden(g)[1];
     (den.k === "*" ? den.a : [den]).forEach((d0) => { const d1 = d0.k === "^" ? d0.b : d0; const p = poly(d1, v); if (ratPoly(p) && p.length > 1) { try { factor(p).fs.forEach(([x]) => { if (x.length === 2) { const r = neg(x[0]); const y = num(r); if (y > Math.min(A, B) + 1e-12 && y < Math.max(A, B) - 1e-12) cuts.push(r); } }); } catch (_e) { /* 無 */ } } });
     const an = antiderivative(g, v);
-    let nv = null; if (!cuts.length) { const q = tanhSinh(f, Math.min(A, B), Math.max(A, B)); if (q.err < 1e-6 * Math.max(1, Math.abs(q.v))) nv = flip ? -q.v : q.v; }
+    let nv = null; if (!cuts.length) { const q = flip ? tanhSinh(f, Math.min(A, B), Math.max(A, B)) : XI.numeric(g, v, lo, hi); if (q.err < 1e-6 * Math.max(1, Math.abs(q.v))) nv = flip ? -q.v : q.v; }
+    if (!flip && !cuts.length && (an.none || an.lines.length > 9)) { const s = SP.solve(g, v, lo, hi, 0, nv); if (s) return { lines: s.lines.map((l, i) => ({ ...l, ok: i === s.lines.length - 1 ? true : l.ok })), val: s.val, numeric: nv === null ? ev(s.val, {}) : nv, ok: true, F: null }; }
     if (an.none) { const k = king(g, v, lo, hi, nv); return k || { none: true, nonel: an.nonel, numeric: nv }; }
-    const r0 = ftc(); if ((r0.none || an.lines.length > 8) && !cuts.length) { const k = king(g, v, lo, hi, nv); if (k) return k; }
+    const r0 = ftc(); if (r0.none && !cuts.length && !flip) { const s = SP.solve(g, v, lo, hi, 0, nv); if (s) return { lines: s.lines.map((l, i) => ({ ...l, ok: i === s.lines.length - 1 ? true : l.ok })), val: s.val, numeric: nv === null ? ev(s.val, {}) : nv, ok: true, F: null }; }
+    if ((r0.none || an.lines.length > 8) && !cuts.length) { const k = king(g, v, lo, hi, nv); if (k) return k; }
     return r0;
     function ftc() {
-    const pts = [lo, ...cuts.sort((p, q) => (num(p) - num(q)) * (flip ? -1 : 1)), hi]; const lines = an.lines.slice(); let sum = []; let diverges = null;
+    const F0 = an.F;
+    // 反導函數裡有 tan：積分區間跨過 tan 的極點時反導函數會跳，從那裡切開（被積函數本身沒問題）
+    const jumps = []; if (!isInf(lo) && !isInf(hi)) walk(F0, (n) => { if (n.k === "f" && n.f === "tan" && lin(n.a, v)) { const p = lin(n.a, v); for (let k = -12; k <= 12; k += 1) { const x = div(sub(mul(add(rat(k), HALF), PI), p[0]), p[1]); const y = ev(x, {}); if (y > Math.min(A, B) + 1e-9 && y < Math.max(A, B) - 1e-9 && !jumps.some((j) => j.key === x.key)) jumps.push(x); } } });
+    const pts = [lo, ...cuts.concat(jumps).sort((p, q) => (ev(p, {}) - ev(q, {})) * (flip ? -1 : 1)), hi]; const lines = an.lines.slice(); let sum = []; let diverges = null;
     lines.unshift({ tex: T(I(g, v)), raw: "anti", title: tr("先找反導函數", "Find an antiderivative first"), why: tr("定積分＝反導函數在兩端的差。", "A definite integral is a difference of antiderivative values."), aside: [], rule: "i.ftc", ok: null });
     const F = an.F; const val = (p, side) => {
       if (!isInf(p)) { let e = null; try { e = substVar(F, v, p); } catch (_e) { e = null; } if (e && Number.isFinite(ev(e, {}))) { const c = ev(F, { [v]: ev(p, {}) + side * 1e-9 }); if (close(c, ev(e, {}), 1e-3)) return { e }; } }
@@ -1026,16 +1052,31 @@
     });
     let g2; try { g2 = shift(substVar(g, v, sub(s, V(v)))); } catch (_e) { return null; }
     let h = add(g, g2); try { const [n, d] = numden(h); h = cancel(div(pythag(expand(n)), d), v); const en = numden(h); const e1 = expand(en[0]), e2 = expand(en[1]); if (eq(e1, e2)) h = ONE; } catch (_e) { /* 維持 */ }
+    const fh = fold(add(g, g2), g, v); if (fh && size(fh) <= size(h)) h = fh;
     if (size(h) >= size(g) + 4 || eq(g2, g)) return null;
-    const r = definite0(h, v, lo, hi); if (!r || !close(r.val2 / 2, nv, 1e-6)) return null;
+    let r = definite0(h, v, lo, hi); if (!r) { const s = h.key !== g.key && SP.solve(h, v, lo, hi, 2, null); if (s) r = { val: s.val, val2: ev(s.val, {}), F: null, why: s.lines[0] }; } if (!r || !close(r.val2 / 2, nv, 1e-6)) return null;
     const R = expand(mul(HALF, r.val)); const it = T(I(g, v, lo, hi));
     return { F: null, val: R, numeric: nv, ok: true, lines: [
       { tex: `${it}=${T(I(g2, v, lo, hi))}`, raw: "king1", title: tr("對稱：x 換成 a + b − x", "Symmetry: replace x by a + b − x"), why: tr("直接積很難，但上下限翻過來，積分值不變。", "Hard directly, but flipping the interval leaves the value unchanged."), aside: [`${v}\\to ${T(sub(s, V(v)))}`], rule: "i.king", ok: true },
       { tex: `2I=${T(I(h, v, lo, hi))}`, raw: "king2", title: tr("兩條相加", "Add the two"), why: tr("相加之後難的部分抵消了。", "The hard part cancels."), aside: [], rule: "i.king", ok: true },
-      { tex: `2I=${T(r.val)}`, raw: "king3", title: tr("積出來", "Integrate"), why: tr("剩下的用反導函數。", "The rest is elementary."), aside: [`F=${T(r.F)}`], rule: "i.ftc", ok: true },
+      { tex: `2I=${T(r.val)}`, raw: "king3", title: tr("積出來", "Integrate"), why: tr("剩下的用反導函數。", "The rest is elementary."), aside: r.F ? [`F=${T(r.F)}`] : [r.why.tex], rule: "i.ftc", ok: true },
       { tex: `I=${T(R)}`, raw: "king4", title: tr("除以 2", "Halve it"), why: "", aside: [], rule: "i.ftc", ok: true }] };
   }
   function definite0(h, v, lo, hi) { const a = antiderivative(h, v); if (a.none) return null; let z; try { z = expand(sub(substVar(a.F, v, hi), substVar(a.F, v, lo))); } catch (_e) { return null; } return { val: z, val2: ev(z, {}), F: a.F }; }
+
+  // 折起來的和：數值上等於「常數 × 某個簡單因子」就換成它
+  function fold(h, g, v) {
+    const tests = [ONE]; const fs = (g.k === "*" ? g.a : [g]); for (let m = 1; m < (1 << Math.min(fs.length, 4)); m += 1) tests.push(mul(fs.filter((_, i) => m & (1 << i))));
+    tests.sort((a, b) => size(a) - size(b));
+    const CS = [[ONE, 1], [PI, Math.PI], [fn("ln", TWO), Math.LN2], [sqrt(TWO), Math.SQRT2]];
+    for (const t of tests) { let k = null, n = 0, ok = true; for (const p of [0.21, 0.37, 0.52, 0.64, 0.71, 1.3, 2.2]) { const a = ev(h, { [v]: p }), b = ev(t, { [v]: p }); if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(b) < 1e-9) continue; if (k === null) k = a / b; else if (!close(a / b, k, 1e-9)) { ok = false; break; } n += 1; } if (!ok || n < 4 || Math.abs(k) < 1e-12) continue; for (const [c, y] of CS) { const r = XI.ratOf(k / y, 24); if (r) return mul(r, c, t); } }
+    try { const [n, d] = numden(h); const z = cancel(div(pythag(expand(n)), d), v); if (size(z) < size(g)) return z; } catch (_e) { /* 無 */ }
+    return null;
+  }
+  const absC = (x) => (ev(x, {}) < 0 ? neg(x) : x);
+  function ftcOf(g, v, lo, hi) { const a = antiderivative(g, v); if (a.none) return null; const end = (p, s) => { if (!isInf(p)) { try { const e = substVar(a.F, v, p); const y = ev(e, {}); if (Number.isFinite(y) && close(y, ev(a.F, { [v]: ev(p, {}) + s * 1e-9 }), 1e-3)) return e; } catch (_e) { /* 用極限 */ } } const l = limit(a.F, v, p, isInf(p) ? 0 : s); return l.val && !isInf(l.val) ? l.val : null; }; const t = end(hi, -1), b = end(lo, 1); if (!t || !b) return null; let val = sub(t, b); try { const e = expand(val); if (T(e).length <= T(val).length) val = e; } catch (_e) { /* 維持 */ } const q = XI.numeric(g, v, lo, hi); if (!(q.err < 1e-6 * Math.max(1, Math.abs(q.v))) || !close(q.v, ev(val, {}), 1e-5)) return null;
+    return { val, lines: [{ tex: `\\Big[${T(a.F)}\\Big]_{${T(lo)}}^{${T(hi)}}=${T(val)}`, raw: `ftc${T(a.F)}`, title: tr("反導函數代上下限", "Antiderivative at the ends"), why: tr("這一塊直接積得出來。", "This piece integrates directly."), aside: [], rule: "i.ftc", ok: true }] }; }
+  const SP = XI.special({ absC, fold, ftc: ftcOf, lim: (g, v, a, d) => { const l = limit(g, v, a, d); return l.val && !isInf(l.val) ? l.val : null; }, kingOr: (g, v, lo, hi) => { const q = XI.numeric(g, v, lo, hi); if (!(q.err < 1e-6)) return null; return king(g, v, lo, hi, q.v); } });
 
   // ═══ 泰勒、切線、曲線 ═══
   function taylor(f, v, a, n) {
@@ -1141,8 +1182,8 @@
     return `f(${dT(p.v)})=${T(p.f)}`;
   }
   // 規則 → 同型練習要練的技巧（skill_graph 的 id）
-  const SKILL = { "d.chain": "diff.chain", "d.prod": "diff.basic", "d.quot": "diff.basic", "d.sum": "diff.basic", "d.basic": "diff.basic", "d.log": "diff.log", "d.ftc": "integral.ftc", "d.tangent": "diff.approx", "d.curve": "diff.shape", "i.usub": "integral.usub", "i.parts": "integral.ibp", "i.cyclic": "integral.ibp.cyclic", "i.partial": "integral.partialfrac", "i.trigsub": "integral.trigsub", "i.trig": "integral.trig", "i.weier": "integral.trig", "i.table": "integral.basic", "i.algebra": "integral.basic", "i.division": "integral.partialfrac", "i.improper": "integral.improper", "i.king": "integral.kings", "i.ftc": "integral.ftc", "l.direct": "limit.direct", "l.factor": "limit.direct", "l.conj": "limit.rationalize", "l.equiv": "limit.trig", "l.lhopital": "limit.lhopital", "l.taylor": "limit.taylor", "l.exp": "limit.exponential", "l.squeeze": "limit.squeeze", "l.inf": "limit.direct", "s.taylor": "series.taylor.coeff" };
-  const WEIGHT = ["i.king", "i.cyclic", "i.trigsub", "i.weier", "i.partial", "i.parts", "i.trig", "i.improper", "i.usub", "i.division", "l.taylor", "l.exp", "l.conj", "l.lhopital", "l.equiv", "l.squeeze", "l.factor", "l.inf", "d.log", "d.ftc", "d.curve", "d.tangent", "s.taylor", "d.chain", "d.quot", "d.prod", "i.ftc", "i.algebra", "i.table", "d.sum", "d.basic", "l.direct"];
+  const SKILL = { "d.chain": "diff.chain", "d.prod": "diff.basic", "d.quot": "diff.basic", "d.sum": "diff.basic", "d.basic": "diff.basic", "d.log": "diff.log", "d.ftc": "integral.ftc", "d.tangent": "diff.approx", "d.curve": "diff.shape", "i.usub": "integral.usub", "i.parts": "integral.ibp", "i.cyclic": "integral.ibp.cyclic", "i.partial": "integral.partialfrac", "i.trigsub": "integral.trigsub", "i.trig": "integral.trig", "i.weier": "integral.trig", "i.table": "integral.basic", "i.algebra": "integral.basic", "i.division": "integral.partialfrac", "i.improper": "integral.improper", "i.king": "integral.kings", "i.special": "integral.special", "i.biquad": "integral.partialfrac", "i.ansatz": "integral.ibp", "i.ftc": "integral.ftc", "l.direct": "limit.direct", "l.factor": "limit.direct", "l.conj": "limit.rationalize", "l.equiv": "limit.trig", "l.lhopital": "limit.lhopital", "l.taylor": "limit.taylor", "l.exp": "limit.exponential", "l.squeeze": "limit.squeeze", "l.inf": "limit.direct", "s.taylor": "series.taylor.coeff" };
+  const WEIGHT = ["i.king", "i.special", "i.biquad", "i.cyclic", "i.trigsub", "i.weier", "i.partial", "i.parts", "i.trig", "i.improper", "i.usub", "i.division", "l.taylor", "l.exp", "l.conj", "l.lhopital", "l.equiv", "l.squeeze", "l.factor", "l.inf", "d.log", "d.ftc", "d.curve", "d.tangent", "s.taylor", "d.chain", "d.quot", "d.prod", "i.ftc", "i.algebra", "i.table", "d.sum", "d.basic", "l.direct"];
   const mainRule = (lines) => WEIGHT.find((r) => lines.some((l) => l.rule === r)) || null;
 
   function solve(p) {

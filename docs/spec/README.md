@@ -52,7 +52,7 @@
 | `src/app.js` | 15304 行 | 單一 IIFE，拆分進行中 |
 | `styles.css` | 12212 行 |  |
 | 題庫檔 `src/problem_*.js` | 38 |  |
-| kernel 模組 `src/kernel/*.js` | 33 | 純函式層 |
+| kernel 模組 `src/kernel/*.js` | 34 | 純函式層 |
 | CI 驗證器 `tools/` | 64 支 | validate / verify / smoke / e2e |
 
 **答案型別分佈**：`numeric` 3067、`text` 642、`expression` 503、`antiderivative` 205、`interval` 55、`set` 47、`graphtap` 42、`sketch` 42、`worksheet` 42、`graph` 26、`proof` 26、`epsilon` 17、`graphslope` 10。

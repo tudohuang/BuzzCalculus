@@ -49,12 +49,25 @@ function sameWhere(a, b, v) {
   return n >= 2;
 }
 // 搜尋有時間上限，CI 機器慢會少解幾題：地板留餘裕
-const FLOOR = { d: 0.95, i: 0.9, l: 0.85, di: 0.4 };
+const FLOOR = { d: 0.95, i: 0.9, l: 0.85, di: 0.6 };
 Object.entries(FLOOR).forEach(([k, f]) => ok(stat[k] && stat[k].ok / stat[k].n >= f, `${k}：只解出 ${stat[k] ? `${stat[k].ok}/${stat[k].n}` : 0}，低於 ${f}`));
+
+// ── 1b. 積分考卷兩份（第二份寫引擎時沒看過）──
+for (const [file, floorI, floorD] of [["solver_integrals.txt", 0.95, 0.9], ["solver_integrals_2.txt", 0.95, 0.9]]) {
+  const c = { i: [0, 0], d: [0, 0] };
+  for (const l of require("fs").readFileSync(path.join(__dirname, "content", file), "utf8").split(/\r?\n/)) {
+    if (!l.trim() || l[0] === "#") continue;
+    const def = l.startsWith("d "); const [a, b, e] = (def ? l.slice(2) : l).split(";;").map((x) => x.trim());
+    const r = run(def ? `∫_(${b})^(${e}) (${a}) dx` : `∫ (${a}) dx`); const o = def ? c.d : c.i; o[1] += 1; if (r.status === "ok") o[0] += 1;
+    if (r.status === "ok" && def && !r.diverges && !r.verified) errors.push(`${l} 沒有數值核對就給了答案`);
+  }
+  ok(c.i[0] / c.i[1] >= floorI && c.d[0] / c.d[1] >= floorD, `${file}：不定 ${c.i.join("/")}、定 ${c.d.join("/")}，退步了`);
+  console.log(`${file}：不定 ${c.i.join("/")}、定 ${c.d.join("/")}`);
+}
 
 // ── 2. 該拒絕、該說不存在的 ──
 ok(run("∫ e^(-x^2) dx").status === "none" && run("∫ e^(-x^2) dx").nonel, "∫e^(−x²) 要說沒有初等反導函數");
-ok(run("∫_0^oo e^(-x^2) dx").status === "numeric", "∫₀^∞ e^(−x²) 只能給數值");
+ok(C.close(C.ev(run("∫_0^oo e^(-x^2) dx").answer, {}), Math.sqrt(Math.PI) / 2), "∫₀^∞ e^(−x²) = √π/2");
 ok(run("∫_{-1}^{1} 1/x^2 dx").diverges, "∫₋₁¹ 1/x² 發散（不能跨過 0 直接代）");
 ok(run("∫_0^1 ln(x)/(1+x)^2 dx").diverges !== true, "∫₀¹ ln x/(1+x)² 收斂，不能說發散");
 ok(run("lim x->0 |x|/x").dne, "|x|/x 在 0 沒有極限");
