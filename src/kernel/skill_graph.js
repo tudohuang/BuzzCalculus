@@ -36,7 +36,7 @@
     "burst", "world-universities", "competition", "longform", "putnam",
     // 立體體積包（sv-）：題包 key 與立體的名字（牟合方蓋、Viviani、餐巾環…）——
     // 技巧座標已經由 volume／cross-section／solid-of-revolution／cylindrical-coordinates 那些 tag 認領
-    "solid-volume", "steinmetz", "viviani", "napkin-ring", "spherical-cap", "wedge", "cavalieri", "paraboloid",
+    "modeling", "solid-volume", "steinmetz", "viviani", "napkin-ring", "spherical-cap", "wedge", "cavalieri", "paraboloid",
     "true-boss", "hardcore", "long-form", "depth-r5", "depth-r6",
     "series-boss",
     // 20 講隨堂測驗：講次是課程進度，不是技巧

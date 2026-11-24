@@ -29,8 +29,8 @@ const REV_HEADER = "x-buzz-rev";
 
 // ── 產生區：node tools/build_sw_revisions.js（不要手改）──
 // 這一版：設定頁顯示「版本 v… · id · 日期」；id 是下面 REVISIONS 的雜湊，快取名跟著它變（每次部署內容有變就一定是新快取）。
-const BUILD = {"version":"v1.3.0","id":"41c515c1","date":"2026-10-13"};
-const CACHE_NAME = "buzzcalculus-v1.3.0-41c515c1";
+const BUILD = {"version":"v1.3.0","id":"f3d1baea","date":"2026-10-13"};
+const CACHE_NAME = "buzzcalculus-v1.3.0-f3d1baea";
 // 安裝時預快取的核心（離線也能練題）。其他檔用到才快取 —— 見 REVISIONS。
 const APP_SHELL = [
   "./index.html",
@@ -126,7 +126,7 @@ const APP_SHELL = [
 ];
 // Service Worker 管的每一支檔 → 內容的 sha256 前 10 碼（空字串 = 每次安裝都重抓）。不在表上的請求交給瀏覽器。
 const REVISIONS = {
-  "./about.html": "5e6e6fd754",
+  "./about.html": "359b55d3cf",
   "./assets/icon.svg": "e7e0dc9db8",
   "./assets/vendor/anime.min.js": "5cbda29ea5",
   "./assets/vendor/icons.js": "6c0c67b2d4",
@@ -156,7 +156,7 @@ const REVISIONS = {
   "./index.html": "a28ebc73e6",
   "./manifest.webmanifest": "4f19816c8b",
   "./privacy.html": "904180e9b9",
-  "./src/app.js": "9e2d97a857",
+  "./src/app.js": "7734986d49",
   "./src/board_store.js": "402a9e9b08",
   "./src/course.js": "16be93013b",
   "./src/course_board.js": "b18dff0db2",
@@ -391,31 +391,31 @@ const REVISIONS = {
   "./src/kernel/derived_hints.js": "4d9e945921",
   "./src/kernel/equivalence.js": "cce0b64d63",
   "./src/kernel/i18n.js": "c7f4aad5f7",
-  "./src/kernel/i18n_en.js": "d8f99db264",
-  "./src/kernel/i18n_problems_en.js": "0305c98135",
-  "./src/kernel/i18n_text_en.js": "7da5bb9230",
-  "./src/kernel/i18n_text_more_en.js": "452f3e8a72",
+  "./src/kernel/i18n_en.js": "8b48c3cc59",
+  "./src/kernel/i18n_problems_en.js": "818129a382",
+  "./src/kernel/i18n_text_en.js": "222dd43a79",
+  "./src/kernel/i18n_text_more_en.js": "698c70dd69",
   "./src/kernel/ink_read.js": "10f49b9d62",
   "./src/kernel/metrics.js": "815c8965eb",
-  "./src/kernel/origin.js": "75f31eca2b",
+  "./src/kernel/origin.js": "1a9a585e95",
   "./src/kernel/planner.js": "7de9b92876",
-  "./src/kernel/problem_profiles.js": "449c1c7ca2",
+  "./src/kernel/problem_profiles.js": "72087b100e",
   "./src/kernel/proof_lang.js": "8096733569",
   "./src/kernel/proof_surface.js": "c94109dd8f",
   "./src/kernel/records_v2.js": "1b0cc9d4a6",
-  "./src/kernel/rubric.js": "81c502febc",
+  "./src/kernel/rubric.js": "ad86647f48",
   "./src/kernel/rubric_reviewed.js": "acb0e0522c",
   "./src/kernel/sampler.js": "794635d29f",
   "./src/kernel/session.js": "19d842a952",
-  "./src/kernel/skill_graph.js": "6219b0642b",
+  "./src/kernel/skill_graph.js": "61887f0046",
   "./src/kernel/skill_tags.js": "17fe0bd9a8",
   "./src/kernel/tag_labels.js": "7ef8f36a3a",
   "./src/kernel/tex_lite.js": "242ffef829",
-  "./src/kernel/uid_map.js": "ed361b9d31",
-  "./src/kernel/verified_answers.js": "8b953fc05d",
+  "./src/kernel/uid_map.js": "0879e843d8",
+  "./src/kernel/verified_answers.js": "eee82b2ce9",
   "./src/problem_advanced_analysis.js": "4504108060",
   "./src/problem_analysis_pack.js": "2810e169e8",
-  "./src/problem_applied_graph_pack.js": "2669709275",
+  "./src/problem_applied_graph_pack.js": "d4b9d209fd",
   "./src/problem_authored_hints.js": "be729803e3",
   "./src/problem_authored_solutions.js": "491f9d2080",
   "./src/problem_burst_pack.js": "d8088df452",

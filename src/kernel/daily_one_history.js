@@ -184,6 +184,8 @@
     "2026-11-20": "cg-10a-027",
     "2026-11-21": "db-chain-004",
     "2026-11-22": "cl-int-018",
+    "2026-11-23": "vc-nab-009",
+    "2026-11-24": "cg-11i-006",
   };
   if (typeof module !== "undefined" && module.exports) module.exports = { HISTORY };
   if (typeof window !== "undefined") window.BUZZ_DAILY_ONE_HISTORY = HISTORY;
