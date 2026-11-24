@@ -29,8 +29,8 @@ const REV_HEADER = "x-buzz-rev";
 
 // ── 產生區：node tools/build_sw_revisions.js（不要手改）──
 // 這一版：設定頁顯示「版本 v… · id · 日期」；id 是下面 REVISIONS 的雜湊，快取名跟著它變（每次部署內容有變就一定是新快取）。
-const BUILD = {"version":"v1.4.2","id":"336f540b","date":"2026-11-24"};
-const CACHE_NAME = "buzzcalculus-v1.4.2-336f540b";
+const BUILD = {"version":"v1.4.2","id":"8aeab414","date":"2026-11-24"};
+const CACHE_NAME = "buzzcalculus-v1.4.2-8aeab414";
 // 安裝時預快取的核心（離線也能練題）。其他檔用到才快取 —— 見 REVISIONS。
 const APP_SHELL = [
   "./index.html",
@@ -152,8 +152,8 @@ const REVISIONS = {
   "./assets/vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2": "71d517d678",
   "./assets/vendor/katex/katex.min.css": "06b732aebc",
   "./assets/vendor/katex/katex.min.js": "9f45307c57",
-  "./guide.html": "5be75e5232",
-  "./index.html": "3c1ae4c0fc",
+  "./guide.html": "a399ee1774",
+  "./index.html": "8f7df74db7",
   "./manifest.webmanifest": "4f19816c8b",
   "./privacy.html": "904180e9b9",
   "./src/app.js": "4344907ea1",
