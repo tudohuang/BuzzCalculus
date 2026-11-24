@@ -49,11 +49,11 @@
 | 有作者撰寫 `hints` | 3730 |  |
 | 有 `solutionSteps` | 2597 | 結構化步驟；側表 problem_solution_steps.js 的每一步由 validate_solution_steps 數值驗算 |
 | 證明題 | 60 | Lean 題 2026-10-23 拔掉 |
-| `src/app.js` | 15260 行 | 單一 IIFE，拆分進行中 |
-| `styles.css` | 12201 行 |  |
+| `src/app.js` | 15304 行 | 單一 IIFE，拆分進行中 |
+| `styles.css` | 12212 行 |  |
 | 題庫檔 `src/problem_*.js` | 38 |  |
-| kernel 模組 `src/kernel/*.js` | 31 | 純函式層 |
-| CI 驗證器 `tools/` | 62 支 | validate / verify / smoke / e2e |
+| kernel 模組 `src/kernel/*.js` | 33 | 純函式層 |
+| CI 驗證器 `tools/` | 64 支 | validate / verify / smoke / e2e |
 
 **答案型別分佈**：`numeric` 3067、`text` 642、`expression` 503、`antiderivative` 205、`interval` 55、`set` 47、`graphtap` 42、`sketch` 42、`worksheet` 42、`graph` 26、`proof` 26、`epsilon` 17、`graphslope` 10。
 

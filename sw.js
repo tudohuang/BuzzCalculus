@@ -29,8 +29,8 @@ const REV_HEADER = "x-buzz-rev";
 
 // ── 產生區：node tools/build_sw_revisions.js（不要手改）──
 // 這一版：設定頁顯示「版本 v… · id · 日期」；id 是下面 REVISIONS 的雜湊，快取名跟著它變（每次部署內容有變就一定是新快取）。
-const BUILD = {"version":"v1.3.0","id":"f3d1baea","date":"2026-10-13"};
-const CACHE_NAME = "buzzcalculus-v1.3.0-f3d1baea";
+const BUILD = {"version":"v1.4.0","id":"9ea8618c","date":"2026-11-24"};
+const CACHE_NAME = "buzzcalculus-v1.4.0-9ea8618c";
 // 安裝時預快取的核心（離線也能練題）。其他檔用到才快取 —— 見 REVISIONS。
 const APP_SHELL = [
   "./index.html",
@@ -152,11 +152,11 @@ const REVISIONS = {
   "./assets/vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2": "71d517d678",
   "./assets/vendor/katex/katex.min.css": "06b732aebc",
   "./assets/vendor/katex/katex.min.js": "9f45307c57",
-  "./guide.html": "6598935c2f",
-  "./index.html": "a28ebc73e6",
+  "./guide.html": "5be75e5232",
+  "./index.html": "42e9d7e907",
   "./manifest.webmanifest": "4f19816c8b",
   "./privacy.html": "904180e9b9",
-  "./src/app.js": "7734986d49",
+  "./src/app.js": "a4053db015",
   "./src/board_store.js": "402a9e9b08",
   "./src/course.js": "16be93013b",
   "./src/course_board.js": "b18dff0db2",
@@ -387,11 +387,12 @@ const REVISIONS = {
   "./src/kernel/app_update.js": "2b185cd937",
   "./src/kernel/board_render.js": "58c7065027",
   "./src/kernel/canned_hints.js": "9bed49134d",
+  "./src/kernel/cas.js": "b5c9841cf3",
   "./src/kernel/daily_one_history.js": "",
   "./src/kernel/derived_hints.js": "4d9e945921",
   "./src/kernel/equivalence.js": "cce0b64d63",
   "./src/kernel/i18n.js": "c7f4aad5f7",
-  "./src/kernel/i18n_en.js": "8b48c3cc59",
+  "./src/kernel/i18n_en.js": "88068b03d5",
   "./src/kernel/i18n_problems_en.js": "818129a382",
   "./src/kernel/i18n_text_en.js": "222dd43a79",
   "./src/kernel/i18n_text_more_en.js": "698c70dd69",
@@ -409,6 +410,7 @@ const REVISIONS = {
   "./src/kernel/session.js": "19d842a952",
   "./src/kernel/skill_graph.js": "61887f0046",
   "./src/kernel/skill_tags.js": "17fe0bd9a8",
+  "./src/kernel/solver.js": "f2822b0ffc",
   "./src/kernel/tag_labels.js": "7ef8f36a3a",
   "./src/kernel/tex_lite.js": "242ffef829",
   "./src/kernel/uid_map.js": "0879e843d8",
@@ -455,12 +457,13 @@ const REVISIONS = {
   "./src/proof_lab_ui.js": "248a84bfe0",
   "./src/proof_lang_content.js": "431308de9b",
   "./src/proofs.js": "0e2c45380d",
-  "./src/search.js": "3d5da5d0ae",
+  "./src/search.js": "d80c438083",
   "./src/search_index.js": "a8ef1ffa9e",
   "./src/settings_page.js": "8dee4b9c9e",
   "./src/share_cards.js": "acf9f842d4",
   "./src/solid3d.js": "29cf2a9734",
-  "./styles.css": "0ba3a48e8d",
+  "./src/solve_page.js": "00d894f570",
+  "./styles.css": "94f8d81a36",
   "./terms.html": "2432c43e77"
 };
 // ── 產生區結束 ──

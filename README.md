@@ -395,7 +395,7 @@ node tools/smoke_app_render.js
 Current version:
 
 ```text
-v1.3.0
+v1.4.0
 ```
 
 Current target:

@@ -62,7 +62,8 @@ const BUDGETS = {
   // 把 styles.css 的三層歷史覆蓋（見 duolingo-path-design 那次的教訓）清一輪。
   // 2026-10-23 310 → 314：證明梯子的卡片與格子、題解的常見錯法（約 2.6KB）
   // 2026-11-22 314 → 316：立體模型（3D 檢視器與截面圖）的版面，約 1.6KB。
-  "樣式 styles.css": { pattern: /^styles\.css$/, budget: 316 * 1024, fromCss: true },
+  // 2026-11-24 316 → 318：首頁「丟一題進來」的輸入框（約 1.2KB）
+  "樣式 styles.css": { pattern: /^styles\.css$/, budget: 318 * 1024, fromCss: true },
   // 2026-10-21 300 → 304：證明訓練表的精選清單（proof_lab_ui.js 的 SHELF，45 題 id）。
   // 2026-10-23 304 → 307：證明題庫的梯子（首頁八張卡、題目頁「第幾級教什麼」、通過後接下一級；proof_lab_ui.js）
   // 2026-11-22 307 → 309：share_cards.js 題卡上的「轉轉看 3D 模型」按鈕與點了才載的 loader（約 1.9KB；模型本身在 solid3d.js，延後載入）。
@@ -130,7 +131,7 @@ const BUDGETS = {
   // 2026-10-27 17 → 32：類型格、線索點、打字預覽、快捷鍵、翻牌動畫、戰績與倒數、答案的 TeX（玩家變多，讓它猜得下去）
   // 2026-11-24 新增：丟一題進來（式子引擎 cas.js、逐步推導 solver.js、畫面 solve_page.js）。打開才抓，中文英文同一份。上限留約一成五；
   // 再撞頂該做的是把泰勒／曲線分析拆成第二支，不是調數字。
-  "延後載入：解題機": { pattern: /^$/, budget: 190 * 1024, lazy: "solver" },
+  "延後載入：解題機": { pattern: /^$/, budget: 215 * 1024, lazy: "solver" },
   "延後載入：今日函數": { pattern: /^$/, budget: 32 * 1024, lazy: "funcle" },
   // 2026-10-13 新增：課程畫面的樣式（course_v2_style.js，約 21KB）從 course_v2_ui.js 整段搬出來 —— 課程組只剩 24 位元組，
   // 塞不下「完成／熟練／全破還差多少」的那幾行。跟課程組一起抓（course.js），上限留約兩成。

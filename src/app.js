@@ -625,8 +625,8 @@
     { key: "multivariable", label: t("多變數"), tags: ["multivariable", "double-integral", "triple-integral", "hessian", "jacobian", "jacobian-chain", "lagrange-multiplier", "nabla", "vector-calculus", "total-differential", "total-differential-min", "line-integral", "surface-integral", "green-theorem", "stokes-theorem", "divergence-theorem", "flux", "conservative-field", "directional-derivative"] },
     { key: "special", label: t("特殊函數"), tags: ["beta-function", "gamma-function", "wallis", "bessel", "special-function"] }
   ];
-  const APP_VERSION = "v1.3.0";
-  const BUILD_DATE = "2026-10-13";
+  const APP_VERSION = "v1.4.0";
+  const BUILD_DATE = "2026-11-24";
   const GA_MEASUREMENT_ID = String(window.BUZZ_GA_MEASUREMENT_ID || "").trim();
 
   let view = "home";
@@ -1737,7 +1737,7 @@
     const eg = ["∫ x^2 e^x dx", "lim x->0 (x - sin x)/x^3", "d/dx x^x"];
     return `<section class="solve-card" aria-label="${t("丟一題進來")}"><div><h2>${t("丟一題進來")}</h2><p>${t("你的作業題，一步一步寫給你看，每一行都驗過。")}</p></div>
       <form data-solve-form><input name="q" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="${t("例如 ∫ x^2 e^x dx")}" aria-label="${t("題目")}"><button class="button secondary">${t("解這題")}</button></form>
-      <nav aria-label="${t("例題")}">${eg.map((q) => `<button data-action="open-solve" data-src="${escapeAttr(q)}">${escapeHtml(q)}</button>`).join("")}<button data-action="open-solve">${t("更多例題")}</button></nav></section>`;
+      <nav aria-label="${t("例題")}">${eg.map((q) => `<button type="button" data-solve-eg="${escapeAttr(q)}">${escapeHtml(q)}</button>`).join("")}<button data-action="open-solve">${t("更多例題")}</button></nav></section>`;
   }
 
   function openSolve(src = "", mode = "auto") {
@@ -7802,7 +7802,8 @@
     });
 
     const solveForm = app.querySelector("[data-solve-form]");
-    if (solveForm) solveForm.addEventListener("submit", (event) => { event.preventDefault(); openSolve(solveForm.elements.q.value.trim()); });
+    app.querySelectorAll("[data-solve-eg]").forEach((node) => node.addEventListener("click", () => openSolve(node.dataset.solveEg)));
+    if (solveForm) solveForm.addEventListener("submit", (event) => { event.preventDefault(); openSolve(solveForm.querySelector("input").value.trim()); });
 
     const form = app.querySelector('[data-action="submit-answer"]');
     if (form) {
