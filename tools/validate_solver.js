@@ -53,6 +53,15 @@ const FLOOR = { d: 0.95, i: 0.9, l: 0.85, di: 0.6 };
 Object.entries(FLOOR).forEach(([k, f]) => ok(stat[k] && stat[k].ok / stat[k].n >= f, `${k}：只解出 ${stat[k] ? `${stat[k].ok}/${stat[k].n}` : 0}，低於 ${f}`));
 
 // ── 1b. 積分考卷兩份（第二份寫引擎時沒看過）──
+// 夾在式子裡的定積分（變上限的極限、導數）：讀得懂、答案對
+for (const [src, want] of [["lim_(x→1) 1/sin(πx) ∫_x^3^√x ∛(6+t+t^2) dt", 5 / Math.PI], ["\\lim_{x\\to 1}\\frac{1}{\\sin(\\pi x)}\\int_{x^3}^{\\sqrt{x}}\\sqrt[3]{6+t+t^2}\\,dt", 5 / Math.PI], ["lim_(x->0) (∫_0^x sin(t^2) dt)/x^3", 1 / 3], ["lim_(x->0^+) (∫_0^x^2 sin√t dt)/x^3", 2 / 3], ["lim_(x->oo) (∫_0^x e^(t^2) dt)/(e^(x^2)/x)", 0.5], ["lim_(h->0) 1/h ∫_2^(2+h) sqrt(1+t^3) dt", 3], ["lim_(x->0) (x - ∫_0^x cos(t^2) dt)/x^5", 0.1], ["lim_(x->2) ∫_0^x t^2 dt", 8 / 3], ["lim_(x->0) ∫_0^1 x t dt", 0], ["lim_(x->0) (∫_0^x x dx)/x^2", 0.5]]) {
+  let got = NaN; try { const r = S.solve(S.read(src)); if (r.status === "ok" && r.answer) got = globalThis.BuzzCAS.ev(r.answer, {}); } catch (e) { got = e.message; }
+  if (!(Math.abs(got - want) < 1e-9)) { errors.push(`變上限積分：${src} 應為 ${want}，得到 ${got}`); }
+}
+// 換元一步就好的題不准硬乘開（答案對但爆成一長串）
+for (const src of ["∫_1^9 (√x − 1)^7/√x dx", "∫ x(x-1)^7 dx", "∫ (1+x^(1/3))^5/x^(2/3) dx", "∫ (1+1/x)^6/x^2 dx", "∫ x^3(1+x^2)^5 dx", "∫ (e^x+1)^6 e^x dx", "∫ (x+1)(x^2+2x)^6 dx", "∫ x^2 (x+3)^9 dx"]) {
+  const r = run(src); ok(r.status === "ok" && r.lines.some((l) => l.rule === "i.usub") && r.lines.every((l) => l.tex.length < 150), `應該換元：${src} → ${r.answerTex}`);
+}
 for (const [file, floorI, floorD] of [["solver_integrals.txt", 0.95, 0.9], ["solver_integrals_2.txt", 0.95, 0.9]]) {
   const c = { i: [0, 0], d: [0, 0] };
   for (const l of require("fs").readFileSync(path.join(__dirname, "content", file), "utf8").split(/\r?\n/)) {

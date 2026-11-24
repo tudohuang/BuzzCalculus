@@ -215,6 +215,17 @@
     const ks = []; for (const t of g.a) { const k = S.kid(t, v, d); if (!k) return null; ks.push(k); }
     return proof(g, v, add(ks.map((k) => k.F)), "i.sum", tr("一項一項積", "Term by term"), tr("和的積分＝積分的和。", "Integrate each term."), { parts: add(g.a.map((t) => I(t, v))), kids: ks, direct: ks.every((k) => k.direct) });
   }
+  // (…)^n、n ≥ 3：硬乘開會爆成一長串，先看把括號換成 u 之後是不是只剩一兩項
+  function rulePowSub(S, g, v, d) {
+    const bs = new Map(); walk(g, (n) => { if (n.k === "^" && isN(n.e) && (n.e.d === 1n ? n.e.n >= 3n || n.e.n <= -2n : true) && n.b.k === "+" && hasSym(n.b, v)) bs.set(n.b.key, n); });
+    if (!bs.size || bs.size > 2 || table(g, v)) return null;
+    for (const n of bs.values()) {
+      const most = n.e.d === 1n && n.e.n >= 3n ? 3 : 1;
+      const p = subProof(S, g, v, d, n.b, false, (h, u) => { let e; try { e = expand(h); } catch (_e) { return false; } const ts = e.k === "+" ? e.a : [e]; return ts.length <= most && ts.every((t) => { const r = split2(t, u); return r.k === "s" || isN(r) || (r.k === "^" && r.b.k === "s" && isN(r.e)); }); });
+      if (p) return p;
+    }
+    return null;
+  }
   function ruleAlgebra(S, g, v, d) { // 乘開或拆分子後每一項都是公式
     if (g.k !== "*" && g.k !== "^") return null;
     const e = expand(g); if (eq(e, g) || e.k !== "+" || e.a.length > 8) return null;
@@ -291,7 +302,7 @@
     }
     return null;
   }
-  function subProof(S, g, v, d, phi, strict) {
+  function subProof(S, g, v, d, phi, strict, accept) {
     const dp = diff(phi, v); if (is(dp, 0)) return null;
     const u = S.fresh(phi.k === "f" && phi.f === "tan" && phi.a.k === "*" ? "t" : "u");
     let best = null;
@@ -305,6 +316,7 @@
     if (best.key === subst(g, V(v), V(u)).key) return null;
     let h = best;
     try { const t2 = expand(h); if (size(t2) < size(h)) h = t2; } catch (_e) { /* 維持 */ }
+    if (accept && !accept(h, u)) return null;
     const k = S.kid(h, u, d, u); if (!k) return null;
     const F = back(k.F, u, phi, v);
     return proof(g, v, F, "i.usub", tr("變數變換（換元）", "Substitution"), tr("被積函數裡看得到某個東西，跟它的導數 —— 把它整個換成新變數。", "A piece of the integrand appears together with its derivative, so rename it."), {
@@ -538,7 +550,7 @@
   }
   const XI = root.BuzzSolverInt || (typeof require === "function" ? require("./solver_int.js") : null);
   const X = XI.rules({ proof, gauss });
-  const RULES = [ruleTable, X.expProd, X.rootTrig, X.xn, ruleConst, ruleSum, ruleAlgebra, ruleUsub, ruleCyclic, ruleTrig, X.trigNeg, ruleRational, X.biquad, X.powFactor, ruleParts, ruleRoot, X.rootFrac, ruleConj, ruleExp, X.prodSum, ruleUsubLoose, ruleTrigSub, X.euler, X.angles, X.tanSub, X.ansatz, ruleExpand, ruleWeier, ruleHyp];
+  const RULES = [ruleTable, X.expProd, X.rootTrig, X.xn, ruleConst, ruleSum, rulePowSub, ruleAlgebra, ruleUsub, ruleCyclic, ruleTrig, X.trigNeg, ruleRational, X.biquad, X.powFactor, ruleParts, ruleRoot, X.rootFrac, ruleConj, ruleExp, X.prodSum, ruleUsubLoose, ruleTrigSub, X.euler, X.angles, X.tanSub, X.ansatz, ruleExpand, ruleWeier, ruleHyp];
 
   // 兩個兄弟積分用了同一個換元字母但定義不同：後面那個改名
   function rename(p, a, b) { const s = (x) => (x && x.k ? map(x, (n) => (n.k === "s" && n.v === a ? V(b) : n.k === "I" && n.v === a ? I(s(n.g), b, n.lo, n.hi) : null)) : x); const st = (z) => z.replace(new RegExp(`(^|[^a-zA-Z\\\\])${a}(?![a-zA-Z])|d${a}(?![a-zA-Z])`, "g"), (m, q) => (m[0] === "d" ? `d${b}` : `${q || ""}${b}`)); return { ...p, g: s(p.g), v: p.v === a ? b : p.v, F: s(p.F), parts: s(p.parts), aside: p.aside.map(st), kids: p.kids.map((k) => k && rename(k, a, b)), chain: p.chain && p.chain.map((c) => ({ ...c, e: s(c.e), aside: c.aside.map(st) })), sub: p.sub && { u: p.sub.u === a ? b : p.sub.u, phi: s(p.sub.phi), only: s(p.sub.only) } }; }
@@ -638,9 +650,27 @@
   let quiet = 0;
   // 裡面那一層是不定型時，安靜地把它算出來（外層才看得出是 0·∞ 還是別的）
   function deep(r, x, v, a, dir) { if (r.t !== "ind" || quiet > 2) return r; quiet += 1; try { const l = limit(x, v, a, dir); return l.val && l.ok !== false ? (isInf(l.val) ? INFV(infSign(l.val)) : FIN(l.val)) : r; } finally { quiet -= 1; } }
+  // 上下限會動的定積分：兩端的極限一樣 → 0；一端衝到無窮 → 看被積函數有沒有往 0 掉
+  function extI(x, v, a, dir) {
+    if (!x.lo) return { t: "unk" };
+    const A = hasSym(x.lo, v) ? ext(x.lo, v, a, dir) : FIN(x.lo), B = hasSym(x.hi, v) ? ext(x.hi, v, a, dir) : FIN(x.hi);
+    if (hasSym(x.g, v) && isInf(a)) return { t: "unk" };
+    if (A.t === "fin" && B.t === "fin" && !isInf(A.e) && !isInf(B.e)) {
+      let g; try { g = hasSym(x.g, v) ? substVar(x.g, v, a) : x.g; } catch (e) { if (e instanceof C.Undefined) return { t: "unk" }; throw e; }
+      if (is(g, 0)) return FIN(ZERO);
+      const p = ev(A.e, {}), q = ev(B.e, {}); if (!Number.isFinite(p) || !Number.isFinite(q)) return { t: "unk" };
+      if (zero(sub(A.e, B.e))) { const y = [-1, 1].map((s) => ev(g, { [x.v]: p + s * 1e-4 })); return Number.isFinite(ev(g, { [x.v]: p })) || y.every((z) => Number.isFinite(z) && Math.abs(z) < 30) ? FIN(ZERO) : { t: "unk" }; }
+      const n = XI.numeric(g, x.v, A.e, B.e); if (!(n.err < 1e-6 * Math.max(1, Math.abs(n.v)))) return { t: "unk" };
+      const e = ftcOf(g, x.v, A.e, B.e); return FIN(e && close(ev(e.val, {}), n.v, 1e-6) ? e.val : I(g, x.v, A.e, B.e));
+    }
+    if (A.t === "fin" && B.t === "inf" && !hasSym(x.g, v)) { const l = ext(x.g, x.v, infT(B.s), 0); if (l.t === "inf") return INFV(l.s * B.s); if (l.t === "fin" && !zero(l.e)) return INFV(Math.sign(ev(l.e, {})) * B.s); }
+    return { t: "unk" };
+  }
   function ext(x, v, a, dir) {
     if (!hasSym(x, v)) return FIN(x);
     if (x.k === "s") return isInf(a) ? INFV(infSign(a)) : FIN(a);
+    if (x.k === "I") return extI(x, v, a, dir);
+    if (C.hasPending(x)) { let unk = false; walk(x, (t) => { if (t.k === "I" && hasSym(t, v) && extI(t, v, a, dir).t === "unk") unk = true; }); if (unk) return { t: "unk" }; } // 看不出積分往哪走：不能當成有界
     if (x.k === "+") {
       if (isInf(a)) { const p = poly(x, v); if (p && p.length > 1) return ext(mul(p[p.length - 1], pow(sym(v), rat(p.length - 1))), v, a, dir); }
       const rs = x.a.map((t) => { const r = ext(t, v, a, dir); return r.t === "ind" ? deep(r, t, v, a, dir) : r; });
@@ -889,7 +919,7 @@
       }
       if (isInf(a) && r.form === "∞/∞" && (n.k === "+" || m.k === "+") && special(x)) {
         const ms = m.k === "+" ? m.a : [m]; const at = (t) => { const w = infSign(a) * 60; return Math.abs(ev(t, { [v]: w })); };
-        const fast = ms.filter((t) => Number.isFinite(at(t))).reduce((p, t) => (at(t) > at(p) ? t : p)); const tt = split(fast)[1]; const dv = (s) => add((s.k === "+" ? s.a : [s]).map((t) => powMerge(div(t, tt)))); const h = div(dv(n), dv(m));
+        const fast = ms.filter((t) => Number.isFinite(at(t))).reduce((p, t) => (at(t) > at(p) ? t : p), ms.find((t) => Number.isFinite(at(t))) || ms[0]); const tt = split(fast)[1]; const dv = (s) => add((s.k === "+" ? s.a : [s]).map((t) => powMerge(div(t, tt)))); const h = div(dv(n), dv(m));
         if (h.key !== x.key) { q = next(h, { title: tr("上下同除最大的那一項", "Divide by the dominant term"), why: tr("誰跑得最快就除以誰，其他項都趨近 0。", "Divide by the fastest-growing term; the rest vanish."), rule: "l.inf", aside: [`\\div ${T(tt)}`] }); if (q) return q; }
       }
       if (r.form === "0·∞" && x.k === "*") {
@@ -954,7 +984,8 @@
     if (top.dne) return { dne: true, why: top.why, dneTex: top.tex, lines: finish(raw, null) };
     const okAll = numLim(g, v, a, dir, top.val);
     if (okAll === false) return { none: true, bad: true };
-    return { val: top.val, ok: okAll, lines: finish(raw, okAll) };
+    const lines = finish(raw, okAll); if (okAll !== true && C.hasPending(g) && !lines.some((l) => l.ok === true)) return { none: true, bad: true };
+    return { val: top.val, ok: okAll, lines };
     function finish(list, ok) { let last = T(L(g, v, a, dir)); const out = []; list.forEach((r) => { const s0 = T(r.e); const s = r.texOver && !C.hasPending(g) && T(L(g, v, a, dir)) === s0 ? r.texOver : s0; if (s === last) return; last = s; out.push({ tex: `=${s}`, raw: s, title: r.title, why: r.why, aside: r.aside || [], rule: r.rule, ok: r.e.k === "L" ? numLim(r.e.g, r.e.v, r.e.to, r.e.dir, null, top.val && C.hasPending(r.e) ? top.val : null) : ok }); }); return out; }
   }
   // 數值逼近：want 給了就比；回 true／false／null（驗不動）
@@ -1140,6 +1171,7 @@
     if ((m = /^(?:lim|limit)\s*(?:_)?\s*\(?\s*([a-zA-Z]+)\s*->\s*(.+)$/i.exec(s)) || (m = /^(?:lim|極限)\s*_?\s*\(?\s*([a-zA-Z]+)\s*(?:趨近於?|→)\s*(.+)$/.exec(s))) {
       const v = m[1] === "theta" ? "theta" : m[1][0]; const [to, rest, dir] = limTo(m[2]); return { kind: "l", v, to: C.parse(to), dir, f: C.parse(rest) };
     }
+    if (/^(?:∫|int\s*_)/.test(s)) { let x = null; try { x = C.parse(s); } catch (_e) { x = null; } if (x && x.k === "I") return { kind: "di", f: x.g, v: x.v, lo: x.lo, hi: x.hi }; if (x && !hasSym(x, guess(x))) throw new Error(tr("一次放一個積分：這裡有好幾個，拆開來算", "One integral at a time")); if (x) return { kind: mode || "d", f: x, v: guess(x), n: 1 }; }
     s = s.replace(/∫/g, " int ");
     if ((m = /^\s*(?:integrate|int)(?![a-z])\s*(.*)$/i.exec(s))) {
       let b = m[1].trim(); let lo = null, hi = null;
@@ -1160,6 +1192,7 @@
   function integrandOf(t) {
     let s = t.trim(); for (let d = 0; s[0] === "(" && /int|∫/.test(s); ) { let j = 0; for (; j < s.length; j += 1) { if (s[j] === "(") d += 1; if (s[j] === ")") { d -= 1; if (!d) break; } } if (j !== s.length - 1) break; s = s.slice(1, -1).trim(); }
     if (!/^(?:int|∫)/.test(s)) return C.parse(t);
+    try { return C.parse(t); } catch (_e) { /* 用整題的讀法 */ }
     const q = read(s); if (q.kind !== "di") throw new Error(tr("這裡要有上下限", "Needs bounds"));
     return I(q.f, q.v, q.lo, q.hi);
   }

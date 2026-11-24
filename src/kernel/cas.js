@@ -580,6 +580,7 @@
     }
     if (x.k === "^") return pw(x, prec);
     if (x.k === "f") return func(x.f, x.a, null, prec);
+    if (x.k === "I" && prec >= 2) return `\\left(${tx(x, 0)}\\right)`;
     if (x.k === "I") return `\\int${x.lo ? `_{${tex(x.lo)}}^{${tex(x.hi)}}` : ""} ${is(x.g, 1) ? "" : `${tx(x.g, x.g.k === "+" ? 1 : 0)}\\,`}d${GREEK[x.v] || x.v}`;
     if (x.k === "D") return `\\frac{d}{d${x.v}}\\left[${tex(x.g)}\\right]`;
     return `\\lim_{${x.v}\\to ${tex(x.to)}${x.dir > 0 ? "^{+}" : x.dir < 0 ? "^{-}" : ""}} ${tx(x.g, x.g.k === "+" ? 1 : 0)}`;
@@ -680,7 +681,7 @@
     s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿˣ]+/g, (m) => `^(${[...m].map((c) => SUP[c]).join("")})`);
     // 全形轉半形
     s = s.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/　/g, " ");
-    return s.replace(/[−–—]/g, "-").replace(/[×·⋅∙]/g, "*").replace(/÷/g, "/").replace(/π/g, " pi ").replace(/θ/g, " theta ").replace(/∞/g, " oo ").replace(/√/g, " sqrt ").replace(/→/g, "->").replace(/\*\*/g, "^").replace(/\[/g, "(").replace(/\]/g, ")");
+    return s.replace(/[−–—]/g, "-").replace(/[×·⋅∙]/g, "*").replace(/÷/g, "/").replace(/π/g, " pi ").replace(/θ/g, " theta ").replace(/∞/g, " oo ").replace(/√/g, " sqrt ").replace(/∛/g, " cbrt ").replace(/→/g, "->").replace(/\*\*/g, "^").replace(/\[/g, "(").replace(/\]/g, ")");
   }
   function lex(src) {
     const out = []; let s = src;
@@ -691,18 +692,21 @@
         // 一串字母：先認函數與常數名，其餘一個字母一個變數（xe^x = x·e^x）
         const low = m[0]; let i = 0;
         while (i < low.length) { const name = NAMES.find((n) => low.slice(i).toLowerCase().startsWith(n) && (n.length > 2 || low.slice(i, i + n.length) === n || n === "ln" || n === "pi")); if (name) { out.push({ t: "w", v: ALIAS[name] || name }); i += name.length; } else { out.push({ t: "w", v: low[i] }); i += 1; } }
-      } else if ((m = /^[-+*/^()|,]/.exec(s))) out.push({ t: m[0], v: m[0] });
+      } else if ((m = /^[-+*/^()|,∫_]/.exec(s))) out.push({ t: m[0], v: m[0] });
       else throw new Error(`看不懂「${s[0]}」`);
       s = s.slice(m[0].length);
     }
     return out;
   }
   function parse(src) {
-    const T = lex(plain(src)); let i = 0; let bars = 0;
+    return parseT(lex(plain(src).replace(/(^|[^a-zA-Z])int(?![a-zA-Z])/g, "$1∫")));
+  }
+  function parseT(T) {
+    let i = 0; let bars = 0; let tight = false;
     if (!T.length) throw new Error("還沒有式子");
     if (T.length > 400) throw new Error("式子太長了");
     const peek = () => T[i]; const at = (t) => T[i] && T[i].t === t;
-    const starts = () => { const k = peek(); return Boolean(k) && (k.t === "n" || k.t === "w" || k.t === "(" || (k.t === "|" && bars === 0)); };
+    const starts = () => { const k = peek(); return Boolean(k) && (k.t === "n" || k.t === "w" || k.t === "(" || k.t === "∫" || (k.t === "|" && bars === 0)); };
     function expr() { let x = term(); while (at("+") || at("-")) { const op = T[i].t; i += 1; const y = term(); x = op === "+" ? add(x, y) : sub(x, y); } return x; }
     function term() {
       let x = unary();
@@ -720,10 +724,25 @@
       i += 1; return pow(b, expo());
     }
     function expo() { if (at("-")) { i += 1; return neg(expo()); } if (at("+")) i += 1; const b = atom(); if (at("^")) { i += 1; return pow(b, expo()); } return b; }
+    // 夾在式子裡的定積分：∫_a^b … dt。上下限沒括號時 x^3^√x 讀成 x³ 到 √x，0^x^2 讀成 0 到 x²
+    function bound() { const m = at("-"); if (m) i += 1; const b = atom(); return m ? neg(b) : b; }
+    function integral() {
+      i += 1; if (!at("_")) throw new Error("式子裡的 ∫ 要有上下限，例如 ∫_0^x sin(t) dt");
+      i += 1; const t0 = tight; tight = true; let lo = bound(); if (!at("^")) throw new Error("∫ 少了上限"); i += 1; let hi = bound();
+      if (at("^")) { i += 1; const z = expo(); if (isN(lo) || !hasAny(lo)) hi = pow(hi, z); else { lo = pow(lo, hi); hi = z; } }
+      tight = t0;
+      let d = 0, need = 1, j = i;
+      for (; j < T.length; j += 1) { const t = T[j]; if (t.t === "(") d += 1; else if (t.t === ")") { d -= 1; if (d < 0) break; } else if (t.t === "∫" && !d) need += 1; else if (!d && t.t === "w" && t.v === "d" && T[j + 1] && T[j + 1].t === "w" && /^([a-zA-Z]|theta|phi)$/.test(T[j + 1].v)) { need -= 1; if (!need) break; j += 1; } }
+      if (need || !T[j] || T[j].t === ")") throw new Error("∫ 後面少了 dt（對誰積）");
+      let v = T[j + 1].v; let g = j > i ? parseT(T.slice(i, j)) : ONE; i = j + 2;
+      if (hasSym(lo, v) || hasSym(hi, v)) { const w = ["t", "s", "u", "w"].find((n) => n !== v && !hasSym(g, n) && !hasSym(lo, n) && !hasSym(hi, n)); g = substVar(g, v, sym(w)); v = w; }
+      return I(g, v, lo, hi);
+    }
     function atom() {
       const k = peek(); if (!k) throw new Error("式子還沒打完");
       if (k.t === "n") { i += 1; const [w, f = ""] = k.v.split("."); return rat(BigInt(`${w}${f}` || "0"), 10n ** BigInt(f.length)); }
       if (k.t === "(") { i += 1; const b0 = bars; bars = 0; const x = expr(); bars = b0; if (!at(")")) throw new Error("少了右括號"); i += 1; return x; }
+      if (k.t === "∫") return integral();
       if (k.t === "|") { i += 1; bars += 1; const x = expr(); if (!at("|")) throw new Error("絕對值少了另一邊"); bars -= 1; i += 1; return fn("abs", x); }
       if (k.t === "w") {
         i += 1;
@@ -739,7 +758,7 @@
         else { // sin 2x、ln x：吃後面相鄰的數字與字母（到 + − * / 或下一個函數為止）
           const parts = []; if (at("-")) { i += 1; parts.push(NEG); }
           let first = true;
-          while (peek() && (peek().t === "n" || (peek().t === "w" && (first || !(FNAME.has(peek().v) || (peek().v === "e" && T[i + 1] && T[i + 1].t === "^")))))) { parts.push(power()); first = false; }
+          while (peek() && ((peek().t === "n" && !(tight && !first)) || (peek().t === "w" && (first || !(tight || FNAME.has(peek().v) || (peek().v === "e" && T[i + 1] && T[i + 1].t === "^")))))) { parts.push(power()); first = false; }
           if (!parts.length || (parts.length === 1 && parts[0] === NEG)) throw new Error(`${k.v} 後面要接東西，例如 ${k.v}(x)`);
           // sin 2x cos x 的 x 之後是 cos → 上面已停；sin x (x+1) 的括號也不吃
           a = mul(parts);

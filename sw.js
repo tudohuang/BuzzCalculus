@@ -29,8 +29,8 @@ const REV_HEADER = "x-buzz-rev";
 
 // ── 產生區：node tools/build_sw_revisions.js（不要手改）──
 // 這一版：設定頁顯示「版本 v… · id · 日期」；id 是下面 REVISIONS 的雜湊，快取名跟著它變（每次部署內容有變就一定是新快取）。
-const BUILD = {"version":"v1.4.1","id":"56e320e9","date":"2026-11-24"};
-const CACHE_NAME = "buzzcalculus-v1.4.1-56e320e9";
+const BUILD = {"version":"v1.4.2","id":"336f540b","date":"2026-11-24"};
+const CACHE_NAME = "buzzcalculus-v1.4.2-336f540b";
 // 安裝時預快取的核心（離線也能練題）。其他檔用到才快取 —— 見 REVISIONS。
 const APP_SHELL = [
   "./index.html",
@@ -156,7 +156,7 @@ const REVISIONS = {
   "./index.html": "3c1ae4c0fc",
   "./manifest.webmanifest": "4f19816c8b",
   "./privacy.html": "904180e9b9",
-  "./src/app.js": "852c527ab0",
+  "./src/app.js": "4344907ea1",
   "./src/board_store.js": "402a9e9b08",
   "./src/course.js": "16be93013b",
   "./src/course_board.js": "b18dff0db2",
@@ -387,7 +387,7 @@ const REVISIONS = {
   "./src/kernel/app_update.js": "2b185cd937",
   "./src/kernel/board_render.js": "58c7065027",
   "./src/kernel/canned_hints.js": "9bed49134d",
-  "./src/kernel/cas.js": "8619af8d3e",
+  "./src/kernel/cas.js": "1b085dd732",
   "./src/kernel/daily_one_history.js": "",
   "./src/kernel/derived_hints.js": "4d9e945921",
   "./src/kernel/equivalence.js": "cce0b64d63",
@@ -410,7 +410,7 @@ const REVISIONS = {
   "./src/kernel/session.js": "19d842a952",
   "./src/kernel/skill_graph.js": "61887f0046",
   "./src/kernel/skill_tags.js": "17fe0bd9a8",
-  "./src/kernel/solver.js": "bdbc6b7168",
+  "./src/kernel/solver.js": "359b3d51b4",
   "./src/kernel/solver_int.js": "f98836b519",
   "./src/kernel/tag_labels.js": "7ef8f36a3a",
   "./src/kernel/tex_lite.js": "242ffef829",

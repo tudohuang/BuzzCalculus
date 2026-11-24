@@ -625,7 +625,7 @@
     { key: "multivariable", label: t("多變數"), tags: ["multivariable", "double-integral", "triple-integral", "hessian", "jacobian", "jacobian-chain", "lagrange-multiplier", "nabla", "vector-calculus", "total-differential", "total-differential-min", "line-integral", "surface-integral", "green-theorem", "stokes-theorem", "divergence-theorem", "flux", "conservative-field", "directional-derivative"] },
     { key: "special", label: t("特殊函數"), tags: ["beta-function", "gamma-function", "wallis", "bessel", "special-function"] }
   ];
-  const APP_VERSION = "v1.4.1";
+  const APP_VERSION = "v1.4.2";
   const BUILD_DATE = "2026-11-24";
   const GA_MEASUREMENT_ID = String(window.BUZZ_GA_MEASUREMENT_ID || "").trim();
 
