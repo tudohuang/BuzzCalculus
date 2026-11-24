@@ -114,6 +114,8 @@
     "Green、Stokes、散度定理": "Green, Stokes, divergence theorem",
     "積分應用": "Applications of integrals",
     "弧長 / 旋轉體 / 平均值 / Riemann 和": "Arc length, solids of revolution, averages, Riemann sums",
+    "建模應用": "Modeling",
+    "藥量、剩餘、機率、捕撈、貸款：把情境翻成微積分": "Doses, surplus, probability, harvesting, loans: turn a situation into calculus",
     "立體體積": "Volumes of solids",
     "兩圓柱相交、斜切的杯子、鑽洞的球：每題都有 3D 模型可以切片": "Crossed cylinders, tilted cups, drilled spheres: every problem has a 3D model you can slice",
     "數列與遞迴": "Sequences and recursions",

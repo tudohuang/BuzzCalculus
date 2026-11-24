@@ -285,6 +285,7 @@
     solid_volume: { label: t("立體體積"), note: t("兩圓柱相交、斜切的杯子、鑽洞的球：每題都有 3D 模型可以切片"), tags: ["solid-volume"] },
     sequences: { label: t("數列與遞迴"), note: t("數列極限、遞迴式、夾擠"), tags: ["sequence", "recursive"] },
     applied_story: { label: t("應用情境"), note: t("運動、冷卻、做功、濃度、邊際"), tags: ["story-problem"] },
+    modeling: { label: t("建模應用"), note: t("藥量、剩餘、機率、捕撈、貸款：把情境翻成微積分"), tags: ["modeling"] },
     graph_reading: { label: t("看圖作答"), note: t("面積、極值、反曲點、累積函數"), tags: ["graph-reading"] },
     complex: { label: t("複變基礎"), note: t("Cauchy–Riemann、留數、調和函數"), tags: ["complex"] },
     ode_intro: { label: t("ODE 入門"), note: t("一階 / 二階基本方程"), tags: ["ode-intro"] },
@@ -305,7 +306,7 @@
   // 使用者要找「級數判別」得先猜它被歸到哪一類。
   // 三條規則：一包只屬於一組、一組最多十包（一眼掃得完）、組名是課本章節而不是產品用語。
   const PACK_GROUPS = [
-    { label: t("先從這裡開始"), note: t("還不確定練什麼就挑這一排"), keys: ["all", "beginner_warmup", "lecture_quiz", "technique_recognition", "graph_reading", "applied_story"] },
+    { label: t("先從這裡開始"), note: t("還不確定練什麼就挑這一排"), keys: ["all", "beginner_warmup", "lecture_quiz", "technique_recognition", "graph_reading", "applied_story", "modeling"] },
     { label: t("極限與連續"), note: t("數列、定理、嚴格定義"), keys: ["sequences", "classic_theory", "analysis_intro"] },
     { label: t("微分"), note: t("鏈鎖律到應用題"), keys: ["chain", "applications", "parametric_polar", "total_differential"] },
     { label: t("積分技巧"), note: t("看到式子要用哪一招"), keys: ["substitution", "integration_by_parts", "partial_fraction", "trig_substitution", "kings_property", "frullani", "ode_style"] },

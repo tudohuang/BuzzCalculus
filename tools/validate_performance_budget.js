@@ -33,7 +33,8 @@ const BUDGETS = {
   // 不是新功能長胖；量出來多少就加多少。功能再撞頂仍然照上一條：搬 render，不調數字。
   "app.js 主程式": { pattern: /^src\/app\.js$/, budget: 736 * 1024 }, // 2026-10-15 設定頁的 render 搬去 settings_page.js，退回 736KB。（2026-10-14 曾經 736 → 737KB：旁白只剩一個聲音（女聲 Omni）時設定頁不出「旁白聲音」那一列（看大綱有沒有 narrationM），多 41 bytes；原本只剩 11 bytes）
   // 2026-10-21 調高：10-19 課程缺口補題（約 1,300 題、讓 317 課的推薦題都有題可練）：uid／rubric／origin 側表跟著題數長，463 → 605KB。
-  "kernel 產生側表": { pattern: GENERATED_TABLES, budget: 620 * 1024 },
+  // 2026-11-24 620 → 640：建模應用包 121 題的 uid／origin／rubric／驗算側表（每題約 60 bytes）
+  "kernel 產生側表": { pattern: GENERATED_TABLES, budget: 640 * 1024 },
   // 2026-09-28 新增：zh→en 介面字典（i18n_en.js）。每個使用者都會抓（模組初始化期就要有語言），
   // 所以它有自己的上限；題目的英文側表走延後載入，不在這裡。
   "語言字典（zh→en）": { pattern: /^src\/kernel\/i18n_en\.js$/, budget: 240 * 1024 },
@@ -54,7 +55,8 @@ const BUDGETS = {
   "kernel 邏輯模組": { pattern: /^src\/kernel\//, budget: 390 * 1024 },
   // 2026-10-21 調高：10-19 課程缺口補題（約 1,300 題、讓 317 課的推薦題都有題可練）：2106 → 2749KB（原始碼含 verify；部署時拿掉 verify，見 bundle_site.js）。
   //   這是首屏要付的：再長就該把題庫拆成延後載入的分片，不是再調數字。
-  "題庫資料合計": { pattern: /^src\/problem|^src\/problems\.js$|^src\/proofs\.js$/, budget: 2800 * 1024 },
+  // 2026-11-24 2800 → 2900：建模應用包 121 題（每題含提示、步驟、驗算規格，約 0.9KB）
+  "題庫資料合計": { pattern: /^src\/problem|^src\/problems\.js$|^src\/proofs\.js$/, budget: 2900 * 1024 },
   // 2026-09-15 300 → 310：「從零開始」課程表與單課頁（course.js）約 4KB 的樣式；
   // 已盡量沿用 pl-tutorial / pl-intro / pl-goal / first-steps。再撞頂該做的是
   // 把 styles.css 的三層歷史覆蓋（見 duolingo-path-design 那次的教訓）清一輪。
@@ -108,7 +110,8 @@ const BUDGETS = {
   // 舊解說／推導步驟／證明題搬去 i18nmore（第一幀畫完才抓；英文詳解 v2 上了之後，舊解說只剩沒詳解的題用得到）。
   // 拆完這一組 529KB（含原本卡在「英文待上」的 200 題），第二支 417KB。上限各留約兩成。
   // 2026-10-21 調高：10-19 課程缺口補題（約 1,300 題、讓 317 課的推薦題都有題可練）與課程擴寫的英文：517 → 941KB、417 → 710KB。只有英文介面才抓。
-  "延後載入：英文內容": { pattern: /^$/, budget: 960 * 1024, lazy: "i18n" },
+  // 2026-11-24 960 → 1010：建模應用包的英文題幹與提示（約 45KB），只有英文介面抓
+  "延後載入：英文內容": { pattern: /^$/, budget: 1010 * 1024, lazy: "i18n" },
   "延後載入：英文內容（第二支）": { pattern: /^$/, budget: 730 * 1024, lazy: "i18nmore" },
   // 2026-10-08 新增：新版課程（中文介面取代舊的 25 課）。317 課的課文合計 1.8MB，絕不進首屏：
   // 打開課程（或新手首頁要畫主卡）才抓大綱＋畫面這一組（大綱 63KB ＋ 畫面 33KB）；英文介面永遠不抓。
