@@ -396,6 +396,10 @@ interface Window {
   t: typeof t;
   /** src/funcle.js：今日函數（微積分版 Wordle，data-lazy="funcle"） */
   BuzzFuncle?: { open(deps: { evaluate: (src: string, vars: Record<string, number>) => number; loadRecords: () => BuzzRecords; saveRecords: (r: BuzzRecords) => void; today?: () => string; tex?: (src: string) => string; track?: (name: string, params?: Record<string, unknown>) => void; onClose?: () => void }): void };
+  /** src/kernel/cas.js、solver.js、solve_page.js：丟一題進來（data-lazy="solver"） */
+  BuzzCAS?: any;
+  BuzzSolver?: any;
+  BuzzSolvePage?: { open(deps: { src?: string; mode?: string; practice: (skill: string) => void; practiceCount: (skill: string) => number; skillLabel: (skill: string) => string; solved?: (status: string, kind: string) => void; onClose?: () => void }): { close(): void }; preview(src: string): { html?: string; err?: string } };
   /** src/search.js：全站搜尋（Ctrl+K／「/」，data-lazy="search"） */
   BuzzSearch?: { open(): void; close(): void; search(q: string): any };
   /** src/course_keys.js：課的重點（三分鐘複習、考前一張紙、翻牌卡，data-lazy="keys"） */

@@ -17,6 +17,7 @@
     ["錯題本", "mistakes 錯題 複習", { action: "open-mistakes" }],
     ["練習紀錄", "history 紀錄", { action: "open-history" }],
     ["證明訓練", "proof 證明 梯子", { action: "open-proofs" }],
+    ["丟一題進來", "解題 計算機 solver solve 積分 微分 極限 作業 步驟 驗算", { action: "open-solve" }],
     ["今日函數", "funcle wordle 猜函數 遊戲", { action: "open-funcle" }],
     ["每日一題", "daily one 每日", { action: "start-daily-one" }],
     ["考前一張紙", "cheat sheet 小抄 重點 列印 pdf", { action: "course-keys-sheet" }],
@@ -123,6 +124,8 @@
     if (r.secs.length) groups.push(`<p class="sr-group">課文${r.total > r.secs.length ? `（前 ${r.secs.length} 筆，共 ${r.total} 筆）` : ""}</p>${r.secs.map((s) => item({ action: "open-course-lesson", lessonId: L[s.li][0], section: String(s.si) }, `${esc(L[s.li][1])} ${esc(L[s.li][2])} · 第 ${s.si + 1} 節 ${mark(s.title, q)}`, mark(s.snip, q))).join("")}`);
     if (r.proofs.length) groups.push(`<p class="sr-group">證明題</p>${r.proofs.map((p) => item({ action: "open-proof-problem", proofKey: p[0] }, mark(p[1], q), "")).join("")}`);
     if (r.features.length) groups.push(`<p class="sr-group">${q.trim() ? "功能" : "常用"}</p>${r.features.map(([label, , data]) => item(data, mark(label, q), "")).join("")}`);
+    // 打的是式子（有 ∫、lim、d/dx、或 ^ 這種）：直接拿去解
+    if (/∫|\\int|\blim\b|d\/d[a-z]|\^|\\frac|\bd[xt]\s*$/.test(q)) groups.unshift(`<p class="sr-group">丟一題進來</p>${item({ action: "open-solve", src: q.trim() }, `解「${esc(q.trim())}」`, "一步一步寫給你看")}`);
     if (q.trim()) groups.push(`<p class="sr-group">題庫</p>${item({ action: "open-library-search", q: q.trim() }, `在題庫搜「${esc(q.trim())}」`, "題目、解說、題號")}`);
     list.innerHTML = groups.join("") || `<p class="sr-empty">找不到「${esc(q)}」。</p>`;
     const first = list.querySelector(".sr-item");

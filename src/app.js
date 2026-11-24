@@ -1111,6 +1111,7 @@
     // 計畫
     // 內容
     report_submit: t("回報題目"),
+    solver_solve: t("丟一題進來：解了一題（解出來沒、哪一種；不含題目）"),
     custom_problem_saved: t("儲存自訂題"),
     custom_pack_imported: t("匯入自訂題包"),
     library_full_access: t("切換題庫完整瀏覽（只記開／關）"),
@@ -1572,6 +1573,7 @@
               </nav>
               <div class="sidebar-resources">
                 <span class="nav-section-label">${t("學習工具")}</span>
+                <button class="sidebar-link" data-action="open-solve" title="${t("丟一題進來")}">${icon("sparkles")}<span>${t("丟一題進來")}</span></button>
                 ${navGate.mistakes ? `<button class="sidebar-link ${view === "mistakes" ? "is-active" : ""}" data-action="open-mistakes" title="${t("錯題本")}">${icon("refresh")}<span>${t("錯題本")}</span></button>` : ""}
                 ${navGate.history ? `<button class="sidebar-link ${view === "history" ? "is-active" : ""}" data-action="open-history" title="${t("練習紀錄")}">${icon("history")}<span>${t("練習紀錄")}</span></button>` : ""}
                 ${navGate.proofs ? `<button class="sidebar-link ${/^proof/.test(view) ? "is-active" : ""}" data-action="open-proofs" title="${t("證明訓練")}">${icon("file-pen-line")}<span>${t("證明訓練")}</span></button>` : ""}
@@ -1698,6 +1700,7 @@
           // eyebrow 拿掉：分頁列與麵包屑都已經寫著「今天」，同一個字在第一屏出現三次。
           // 問候語只留逗號前那一截（中文用「，」、英文用「 — 」分）；日期照介面語言排
           renderPageHeading("", `${t("{v}，把進步留給今天。", { v: homeGreeting().split(/，|\s—\s/)[0] })}`, "", `<span class="workspace-date">${icon("calendar")}${escapeHtml(new Date().toLocaleDateString(window.BuzzI18n ? window.BuzzI18n.locale : "zh-TW", { month: "long", day: "numeric", weekday: "short" }))}</span>`)}
+        ${records.totalAnswered ? renderSolveCard() : ""}
         ${renderHomeOverview(records, mission)}
         <div class="home-lead">
           ${renderResumeCard()}
@@ -1714,6 +1717,7 @@
             <summary><span><strong>${t("換一種練法")}</strong></span>${icon("chevron-down")}</summary>
             <div class="home-more-body">${renderBucketNav()}</div>
           </details>` : ""}
+          ${records.totalAnswered ? "" : renderSolveCard()}
           ${renderHomeRetentionRow(records)}
           ${renderBackupNotice(records)}
         </div>
@@ -1725,6 +1729,39 @@
         </div>
       </main>
     `;
+  }
+
+  // 丟一題進來（solve_page.js）：首頁的大輸入框，送出才抓引擎
+  function renderSolveCard() {
+    const eg = ["∫ x^2 e^x dx", "lim x->0 (x - sin x)/x^3", "d/dx x^x"];
+    return `<section class="solve-card" aria-label="${t("丟一題進來")}"><div><h2>${t("丟一題進來")}</h2><p>${t("你的作業題，一步一步寫給你看，每一行都驗過。")}</p></div>
+      <form data-solve-form><input name="q" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="${t("例如 ∫ x^2 e^x dx")}" aria-label="${t("題目")}"><button class="button secondary">${t("解這題")}</button></form>
+      <nav aria-label="${t("例題")}">${eg.map((q) => `<button data-action="open-solve" data-src="${escapeAttr(q)}">${escapeHtml(q)}</button>`).join("")}<button data-action="open-solve">${t("更多例題")}</button></nav></section>`;
+  }
+
+  function openSolve(src = "", mode = "auto") {
+    const G = window.BuzzSkillGraph;
+    const poolOf = (id) => problems.filter((p) => G && G.skillsForProblem(p).includes(id));
+    Promise.resolve(ensureLazy("solver")).then(() => window.BuzzSolvePage.open({
+      src, mode,
+      practiceCount: (id) => poolOf(id).length,
+      skillLabel: (id) => (G ? G.label(id) : id),
+      solved: (status, kind) => trackEvent("solver_solve", { status, kind }),
+      practice: (id) => {
+        const records = loadRecords();
+        selectedMode = "quick";
+        selectedTopic = "all";
+        startQuiz(adaptiveShuffle(preferFreshProblems(poolOf(id), records), records, seedFromString(`solve-${Date.now()}`)).slice(0, 3), { modeKey: "quick" });
+      }
+    })).catch(() => showAppNotice(t("解題機載不進來 —— 檢查一下網路再試一次。")));
+  }
+  function openSolveLink() {
+    const m = /^#solve=([^&]*)(?:&m=([a-z]+))?/.exec((window.location && window.location.hash) || "");
+    if (!m) return;
+    let src = "";
+    try { src = decodeURIComponent(m[1]).slice(0, 300); } catch (_e) { return; }
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    openSolve(src, m[2] || "auto");
   }
 
   // 首頁的「第一分鐘三步」畫面在 course.js（BuzzCourseUI.renderFirstSteps），這裡只轉呼叫
@@ -7763,6 +7800,9 @@
       });
     });
 
+    const solveForm = app.querySelector("[data-solve-form]");
+    if (solveForm) solveForm.addEventListener("submit", (event) => { event.preventDefault(); openSolve(solveForm.elements.q.value.trim()); });
+
     const form = app.querySelector('[data-action="submit-answer"]');
     if (form) {
       form.addEventListener("submit", (event) => {
@@ -8020,6 +8060,7 @@
     if (/^(open-)?course/.test(action)) courseUI.act(action, actionNode.dataset);
     if (action === "pl-open-problem") openProofWrite(actionNode.dataset.proofLangId || "");
     if (action === "open-proof-problem") openProofProblem(actionNode.dataset.proofKey || "");
+    if (action === "open-solve") openSolve(actionNode.dataset.src || "");
     // 今日函數（funcle.js，點了才抓）：猜今天的神秘函數，六次
     if (action === "open-funcle") {
       Promise.resolve(ensureLazy("funcle")).then(() => window.BuzzFuncle && window.BuzzFuncle.open({
@@ -15221,6 +15262,8 @@
       startQuiz([shared], { modeKey: "practice", practice: true });
     }
   }
+  openSolveLink(); // 帶著 #solve=<題目> 進來：打開解題機
+  window.addEventListener("hashchange", openSolveLink);
   // app 已經開著的時候貼第二條 #p= 連結：hash 變了但頁面不重載，
   // 原本什麼都不會發生（二輪實測）。掛 hashchange 讓深連結隨時生效；
   // 作答到一半則不搶 —— 換題等於把人手上的那局丟掉。
