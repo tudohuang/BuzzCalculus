@@ -10,7 +10,8 @@
   "use strict";
 
   // 題目：中學到大一會認得的函數，特徵分得開。日期決定是哪一題（順序固定洗過，連著幾天不會是同一型）
-  const TARGETS = [
+  // 第一輪（2026-10-23 ～ 12-07）：50 題，照日期 ×37 取餘數。已經玩過的日子要算出同一題，所以留著不動
+  const TARGETS_V1 = [
     "x^2-1", "x^3-3x", "sin(x)", "cos(x)", "e^x", "ln(x)", "1/x", "abs(x)", "sqrt(x)", "x*sin(x)",
     "x^2-4x+3", "e^(-x^2)", "x/(x^2+1)", "x^3", "2^x", "x^4-2x^2", "sin(2x)", "x+1/x", "ln(x^2+1)", "x*e^(-x)",
     "1/(x^2+1)", "x^2+x-2", "cos(x)-1", "x^3-x", "e^x-1", "sqrt(x+4)", "abs(x-2)", "x^2*e^x", "atan(x)", "sin(x)/x",
@@ -22,12 +23,42 @@
   // 線索點：猜錯一次露 3 個（f(0)、f(1) 已經在格子裡，不重複）
   const CLUE_XS = [-1, 2, -2, 3, -3, 0.5, -0.5, 4, -4, 1.5, -1.5, 2.5, -2.5, 3.5, -3.5];
   const CLUES_PER_MISS = 3;
+  // 分享的一句話：第幾次猜中
+  const MOODS = [["🤯", "通靈"], ["🎯", "神準"], ["😎", "漂亮"], ["👍", "穩穩的"], ["😮‍💨", "好險"], ["😅", "驚險過關"]];
+  const MOOD_LOST = ["💀", "今天被考倒"];
+  const SHARE_URL = "https://buzz-calculus.vercel.app/#funcle";
   // 台灣的日期（UTC+8，不看裝置時區）：大家半夜 12 點一起換題
   const twDate = (ms = Date.now()) => new Date(ms + 8 * 3600000).toISOString().slice(0, 10);
+  // 第二輪（2026-12-08 起）：再加 98 題，148 天一循環。順序固定（新題先出、舊題排後面，同一類型不連著出）。
+  // 2026-12-06：玩家回報玩一個月開始撞題。要再加題就開第三輪、訂新的起始日，別改這一份的順序（會換掉已經玩過的日子）
+  const TARGETS_V2_FROM = "2026-12-08";
+  const TARGETS_V2 = [
+    "cos(x)+1", "e^(-x)*sin(x)", "1/(x^2+4)", "abs(x)-1", "asin(x)", "x^4-x^2", "acos(x)", "x*sqrt(x)", "sin(abs(x))", "ln(x^2)",
+    "sin(x)-1", "abs(x+1)", "x+cos(x)", "2-abs(x)", "sin(x)^2", "ln(x)^2", "cos(x/2)", "abs(x)-abs(x-2)", "cos(x)^2", "x^3-4x",
+    "sin(x)+cos(x)", "abs(2x-1)", "(x+2)^3", "abs(x-1)+abs(x+1)", "x^4-5x^2+4", "x*ln(x)", "x^4", "-ln(x)", "ln(e^x+1)", "abs(x^3)",
+    "e^(-x^2/2)", "x^2+2x", "x*e^x", "x*abs(x)", "(x+1)^2", "sin(x)*cos(x)", "1-x^3", "x*e^(-x^2)", "sqrt(x^2+4)-2", "2-e^x",
+    "ln(x)+x", "x^3/(x^2+1)", "1-cos(x)", "x-1/x", "x^2-9", "ln(4-x^2)", "sqrt(x^2-4)", "1/x+1", "sqrt(4-x)", "x*atan(x)",
+    "e^(2x)", "x^3-3x+2", "e^(-abs(x))", "ln(2x)", "sqrt(1-x^2)", "1/(x-2)^2", "x^3+1", "x^2*sin(x)", "2sqrt(x)", "3^x",
+    "2x/(x^2+1)", "sqrt(x^2+1)", "1/(x+1)", "abs(sin(x))", "1/(x^2-1)", "abs(x^2-1)", "ln(x+2)", "3x+2", "e^x+x", "sin(x/2)",
+    "e^x-2", "sqrt(abs(x))", "2sin(x)", "x/(x-1)", "x^3-1", "(x+1)/(x-1)", "x^2+1", "(1/2)^x", "(x^2-1)/(x^2+1)", "atan(2x)",
+    "e^(1-x)", "sqrt(x+1)-1", "x^2/(x-1)", "x^2-x-6", "ln(x)-1", "sqrt(x)-1", "e^(x/2)", "ln(abs(x))", "x^2*e^(-x)", "1/x^2",
+    "x^5-x", "e^x-x", "3+2x-x^2", "4/(x^2+1)", "x^3-6x", "1/(1+e^(-x))", "x^3-3x^2", "x-ln(x)", "atan(x)", "x^2-1",
+    "e^(-x)", "sqrt(x)", "x^2-2", "cos(x)", "sqrt(x+4)", "tan(x)", "1/x", "x^3-3x", "sin(x)/x", "x^3",
+    "sin(x)+x", "(x-1)^2", "sin(x)", "x^3-x", "x^2/(x^2+1)", "sqrt(9-x^2)", "1-e^(-x)", "x^2+x-2", "x/(x^2+1)", "e^x",
+    "1/(x^2+1)", "ln(x^2+1)", "x^2-4x+3", "abs(x^2-4)", "e^(-x^2)", "ln(x)/x", "e^x+e^(-x)", "4-x^2", "abs(x-2)", "2x-3",
+    "cos(2x)+1", "x^2*e^x", "sin(2x)", "abs(x)", "2^x", "cos(x)-1", "x^3+x", "ln(x)", "x+1/x", "ln(x+1)",
+    "x^4-2x^2", "1/(x-1)", "x^5-5x", "x*cos(x)", "e^x-1", "x*sin(x)", "x*e^(-x)", "x^4-16"
+  ];
+  const TARGETS = TARGETS_V2;
+  const dayNo = (key) => Math.round(Date.parse(`${key}T12:00:00Z`) / 86400000);
   function targetOf(key) {
-    const day = Math.round(Date.parse(`${key}T12:00:00Z`) / 86400000);
-    return TARGETS[((day * 37) % TARGETS.length + TARGETS.length) % TARGETS.length];
+    const day = dayNo(key);
+    if (key < TARGETS_V2_FROM) return TARGETS_V1[((day * 37) % TARGETS_V1.length + TARGETS_V1.length) % TARGETS_V1.length];
+    const n = day - dayNo(TARGETS_V2_FROM);
+    return TARGETS_V2[((n % TARGETS_V2.length) + TARGETS_V2.length) % TARGETS_V2.length];
   }
+  // 第幾期（分享用）：2026-10-23 開張那天是 #1
+  const issueOf = (key) => dayNo(key) - dayNo("2026-10-23") + 1;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // 常見的寫法先換成算式引擎讀得懂的：|x| → abs(x)、x³ → x^3、全形的 − × ÷、√ → sqrt、π → pi
@@ -232,6 +263,7 @@
 .fn-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fn-stats div{display:grid}.fn-stats b{font-size:1.3rem;font-variant-numeric:tabular-nums}.fn-stats span{color:var(--muted);font-size:.76rem}
 .fn-dist{display:grid;gap:3px;text-align:left}.fn-dist div{display:grid;grid-template-columns:1.2em 1fr;gap:6px;align-items:center;font-size:.8rem}
 .fn-dist i{display:block;min-width:1.6em;padding:1px 6px;border-radius:4px;background:#6b7280;color:#fff;font-style:normal;text-align:right;font-variant-numeric:tabular-nums}.fn-dist i.is-today{background:#16a34a}
+.fn-card{display:block;width:min(240px,70%);margin:0 auto;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
 .fn-next{color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums}
 @media (max-width:700px){.fn-board{grid-template-columns:1fr}}
 @media (max-width:640px){.fn-row{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.fn-row .fn-expr{grid-column:1/-1}.fn-head .fn-expr{display:none}.fn-t{font-size:.66rem;min-height:48px;padding:3px 2px}.fn-t small{font-size:.6rem}}
@@ -289,7 +321,75 @@
       deps.saveRecords(r);
       store[key] = { g: guesses.map((x) => x.src), won: day.won };
     };
-    const shareText = () => `今日函數 ${key} ${day.won ? guesses.length : "X"}/6\n${guesses.map((x) => tiles(x.p, T).map((t) => ({ g: "🟩", y: "🟨", x: "⬜" }[t.c])).join("")).join("\n")}`;
+    // 分享：文字（貼在留言）與圖卡（限動、Threads）。只有色塊，不洩底答案
+    const mood = () => (day.won ? MOODS[guesses.length - 1] : MOOD_LOST);
+    const shareText = () => {
+      const st = streakAt(key);
+      const [face, word] = mood();
+      return [
+        `今日函數 #${issueOf(key)}　${day.won ? guesses.length : "X"}/6 ${face} ${word}`,
+        st >= 2 ? `🔥 連勝 ${st} 天` : "",
+        "",
+        ...guesses.map((x) => tiles(x.p, T).map((t) => ({ g: "🟩", y: "🟨", x: "⬜" }[t.c])).join("")),
+        "",
+        `換你猜 → ${SHARE_URL}`
+      ].filter((line, i, all) => line || (i > 0 && all[i - 1])).join("\n");
+    };
+    // 圖卡：1080 × 1350（直式 4:5，限動與貼文都不被裁）。筆記本格線底、七欄色塊、沒用到的列留空框
+    function card() {
+      const c = document.createElement("canvas");
+      c.width = 1080; c.height = 1350;
+      const g = c.getContext("2d");
+      const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+      const round = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      g.fillStyle = "#f6f7f4"; g.fillRect(0, 0, 1080, 1350);
+      g.strokeStyle = "#e2e7ee"; g.lineWidth = 2;
+      for (let y = 40; y < 1350; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(1080, y); g.stroke(); }
+      for (let x = 40; x < 1080; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1350); g.stroke(); }
+      g.strokeStyle = "#eaa3a3"; g.lineWidth = 3;
+      [84, 92].forEach((x) => { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1350); g.stroke(); });
+      // 標頭：期數、日期；右邊大大的 n/6 與一句話
+      const [face, word] = mood();
+      g.fillStyle = "#252923"; g.font = `900 70px ${FONT}`; g.textBaseline = "alphabetic"; g.textAlign = "left";
+      g.fillText("今日函數", 130, 190);
+      g.fillStyle = "#6b7067"; g.font = `500 34px ${FONT}`;
+      g.fillText(`#${issueOf(key)}　${key}`, 132, 248);
+      g.textAlign = "right";
+      g.fillStyle = day.won ? "#16a34a" : "#6b7280"; g.font = `900 150px ${FONT}`;
+      g.fillText(`${day.won ? guesses.length : "X"}/6`, 960, 215);
+      g.fillStyle = "#8b650c"; g.font = `800 40px ${FONT}`;
+      g.fillText(`${word} ${face}`, 960, 300);
+      // 七欄色塊
+      const COLS = ["類型", "f(0)", "f(1)", "定義域", "奇偶", "零點", "x→∞"];
+      const S = 104; const GAP = 16; const X0 = 130; const Y0 = 400;
+      g.textAlign = "center"; g.fillStyle = "#6b7067"; g.font = `600 26px ${FONT}`;
+      COLS.forEach((label, k) => g.fillText(label, X0 + k * (S + GAP) + S / 2, Y0 - 22));
+      const FILL = { g: "#16a34a", y: "#ca8a04", x: "#9ca3af" };
+      for (let r = 0; r < 6; r += 1) {
+        const row = guesses[r] ? tiles(guesses[r].p, T) : null;
+        for (let k = 0; k < 7; k += 1) {
+          const x = X0 + k * (S + GAP); const y = Y0 + r * (S + GAP);
+          round(x, y, S, S, 18);
+          if (row) { g.fillStyle = FILL[row[k].c]; g.fill(); } else { g.strokeStyle = "#d3d8cf"; g.lineWidth = 4; g.stroke(); }
+        }
+        if (row && day.won && r === guesses.length - 1) {
+          const cx = X0 + 7 * (S + GAP) + 6; const cy = Y0 + r * (S + GAP) + S / 2;
+          g.fillStyle = "#dca72d"; g.beginPath(); g.arc(cx + 20, cy, 22, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = "#fff"; g.lineWidth = 6; g.lineCap = "round"; g.lineJoin = "round";
+          g.beginPath(); g.moveTo(cx + 9, cy + 1); g.lineTo(cx + 17, cy + 9); g.lineTo(cx + 31, cy - 8); g.stroke();
+        }
+      }
+      // 底：戰績與網址（∫ 小圖示＝站的 logo）
+      const s = stats();
+      g.textAlign = "left"; g.fillStyle = "#252923"; g.font = `700 36px ${FONT}`;
+      g.fillText([s.streak >= 2 ? `🔥 連勝 ${s.streak} 天` : "", `玩過 ${s.played} 天`, `猜中率 ${s.rate}%`].filter(Boolean).join("　·　"), 130, 1170);
+      round(130, 1218, 64, 64, 16); g.fillStyle = "#dca72d"; g.fill();
+      g.fillStyle = "#252923"; g.font = `italic 700 46px "Times New Roman",serif`; g.textAlign = "center"; g.fillText("∫", 162, 1266);
+      g.textAlign = "left"; g.font = `700 34px ${FONT}`; g.fillStyle = "#252923"; g.fillText("BuzzCalculus", 214, 1246);
+      g.font = `500 28px ${FONT}`; g.fillStyle = "#6b7067"; g.fillText("buzz-calculus.vercel.app · 每天半夜 12 點換一題", 214, 1284);
+      return c;
+    }
+    const cardBlob = () => new Promise((res) => card().toBlob((b) => res(b), "image/png"));
     // 下一題：台灣時間半夜 12 點
     const untilNext = () => {
       const now = Date.now();
@@ -326,7 +426,8 @@
             ${end ? `<div class="fn-end"><strong>${day.won ? `猜中了！${guesses.length} 次` : "今天的答案是"}</strong><div>${deps.tex ? deps.tex(`f(x)=${toTex(target)}`) : esc(target)}</div>
               <div class="fn-stats"><div><b>${s.played}</b><span>玩過</span></div><div><b>${s.rate}%</b><span>猜中率</span></div><div><b>${s.streak}</b><span>連勝</span></div><div><b>${s.best}</b><span>最長連勝</span></div></div>
               <div class="fn-dist" aria-label="幾次猜中的分布">${s.dist.map((n, i) => `<div><span>${i + 1}</span><i class="${day.won && guesses.length === i + 1 ? "is-today" : ""}" style="width:${Math.max(8, (n / mx) * 100)}%">${n}</i></div>`).join("")}</div>
-              <div class="action-row" style="justify-content:center"><button type="button" class="button secondary" data-fn="share">複製結果</button></div><small data-fn-copied></small>
+              <img class="fn-card" data-fn-card alt="分享圖卡預覽：今天的色塊">
+              <div class="action-row" style="justify-content:center"><button type="button" class="button home-primary" data-fn="share-img">分享圖卡</button><button type="button" class="button secondary" data-fn="share">複製文字</button></div><small data-fn-copied></small>
               <span class="fn-next">下一題 <b data-fn-next>${untilNext()}</b>（台灣時間半夜 12 點）</span></div>`
               : `<div class="fn-clues"><b>線索點</b>${dots.length ? `<ul>${dots.map((d) => `<li>f(${fmt(d.x)}) ${clueText(d.y)}</li>`).join("")}</ul>` : ""}<small>${dots.length ? `圖上的紅點是答案經過的地方。` : `猜錯一次，就會在圖上露出答案的 ${CLUES_PER_MISS} 個點。`}${guesses.length ? "" : "打字時，你的式子會先畫成虛線。"}</small></div>`}
           </div>
@@ -336,6 +437,8 @@
       const input = ov.querySelector("[data-fn-input]");
       if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); preview(); }
       window.clearInterval(tick);
+      const img = ov.querySelector("[data-fn-card]");
+      if (img) { try { img.src = card().toDataURL("image/png"); } catch (_e) { img.remove(); } }
       if (end) tick = window.setInterval(() => { const n = ov.querySelector("[data-fn-next]"); if (n) n.textContent = untilNext(); }, 1000);
     }
     // 打字時：看得懂就把自己的式子畫成虛線（猜之前先看看形狀）
@@ -409,6 +512,23 @@
         const note = ov.querySelector("[data-fn-copied]");
         const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(shareText()) : Promise.reject();
         p.then(() => { if (note) note.textContent = "複製好了，貼給朋友吧。"; }, () => { if (note) note.textContent = shareText(); });
+      }
+      // 圖卡：手機叫出系統分享（直接丟限動／Threads）；不支援就下載 PNG，順便把文字複製起來
+      if (b.dataset.fn === "share-img") {
+        const note = ov.querySelector("[data-fn-copied]");
+        cardBlob().then((blob) => {
+          const file = new File([blob], `funcle-${issueOf(key)}.png`, { type: "image/png" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            return navigator.share({ files: [file], text: shareText() }).catch(() => {});
+          }
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob); a.download = file.name;
+          document.body.appendChild(a); a.click(); a.remove();
+          window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareText()).catch(() => {});
+          if (note) note.textContent = "圖卡下載好了，文字也複製了。";
+          return null;
+        });
       }
     });
     paint();

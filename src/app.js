@@ -1756,6 +1756,19 @@
       }
     })).catch(() => showAppNotice(t("解題機載不進來 —— 檢查一下網路再試一次。")));
   }
+  function openFuncle() {
+    if (document.querySelector(".fn-ov")) return;
+    Promise.resolve(ensureLazy("funcle")).then(() => window.BuzzFuncle && window.BuzzFuncle.open({
+      evaluate: evaluateExpression, loadRecords, saveRecords: (r) => { saveRecords(r); }, today: funcleDateKey,
+      tex: (src) => window.katex.renderToString(src, { throwOnError: false }), track: trackEvent, onClose: () => render()
+    })).catch(() => {});
+  }
+  // 分享出去的連結帶 #funcle：點進來直接開今日函數
+  function openFuncleLink() {
+    if (((window.location && window.location.hash) || "") !== "#funcle") return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    openFuncle();
+  }
   function openSolveLink() {
     const m = /^#solve=([^&]*)(?:&m=([a-z]+))?/.exec((window.location && window.location.hash) || "");
     if (!m) return;
@@ -8064,12 +8077,7 @@
     if (action === "open-proof-problem") openProofProblem(actionNode.dataset.proofKey || "");
     if (action === "open-solve") openSolve(actionNode.dataset.src || "");
     // 今日函數（funcle.js，點了才抓）：猜今天的神秘函數，六次
-    if (action === "open-funcle") {
-      Promise.resolve(ensureLazy("funcle")).then(() => window.BuzzFuncle && window.BuzzFuncle.open({
-        evaluate: evaluateExpression, loadRecords, saveRecords: (r) => { saveRecords(r); }, today: funcleDateKey,
-        tex: (src) => window.katex.renderToString(src, { throwOnError: false }), track: trackEvent, onClose: () => render()
-      })).catch(() => {});
-    }
+    if (action === "open-funcle") openFuncle();
     // 課程結尾的「自己證證看」：載證明引擎，開那條梯子第一級還沒解的（都解了就第一級）
     if (action === "open-proof-ladder") {
       const name = actionNode.dataset.ladder || "";
@@ -15266,6 +15274,8 @@
   }
   openSolveLink(); // 帶著 #solve=<題目> 進來：打開解題機
   window.addEventListener("hashchange", openSolveLink);
+  openFuncleLink(); // 帶著 #funcle 進來：打開今日函數
+  window.addEventListener("hashchange", openFuncleLink);
   // app 已經開著的時候貼第二條 #p= 連結：hash 變了但頁面不重載，
   // 原本什麼都不會發生（二輪實測）。掛 hashchange 讓深連結隨時生效；
   // 作答到一半則不搶 —— 換題等於把人手上的那局丟掉。
