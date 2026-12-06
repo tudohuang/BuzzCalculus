@@ -62,7 +62,12 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // 常見的寫法先換成算式引擎讀得懂的：|x| → abs(x)、x³ → x^3、全形的 − × ÷、√ → sqrt、π → pi
-  const tidy = (src) => String(src).replace(/[−–]/g, "-").replace(/×/g, "*").replace(/÷/g, "/").replace(/²/g, "^2").replace(/³/g, "^3").replace(/⁴/g, "^4").replace(/π/g, "pi").replace(/√/g, "sqrt").replace(/\|([^|]+)\|/g, "abs($1)");
+  const tidy = (src) => String(src).replace(/[−–]/g, "-").replace(/×/g, "*").replace(/÷/g, "/").replace(/²/g, "^2").replace(/³/g, "^3").replace(/⁴/g, "^4").replace(/π/g, "pi").replace(/√/g, "sqrt").replace(/\|([^|]+)\|/g, "abs($1)")
+    // 2026-12-06：玩家打 arctan、tan^-1、sin²x，引擎讀不懂或類型判錯 —— 先換成 atan(x)、sin(x)^2
+    .replace(/arc(sin|cos|tan)/gi, "a$1")
+    .replace(/(sin|cos|tan)\^\(?-1\)?/g, "a$1")
+    .replace(/\b(sin|cos|tan)\^(\d)\s*\(([^()]*)\)/g, "$1($3)^$2")
+    .replace(/\b(sin|cos|tan)\^(\d)\s*([a-z0-9.]+)/g, "$1($3)^$2");
 
   // 類型：看式子用了哪些東西（答案跟猜的用同一套規則，所以 e^x 與 exp(x) 都是指數）
   // ^ 或 / 後面接的那一段：括號就整組、不然一個記號
@@ -78,11 +83,12 @@
   function familyOf(raw) {
     const s = tidy(raw).toLowerCase().replace(/\s+/g, "");
     const out = new Set();
-    if (/(^|[^a-z])(a?sin|a?cos|a?tan|sec|csc|cot)\(/.test(s)) out.add("三角");
-    if (/(^|[^a-z])(ln|log)\(/.test(s)) out.add("對數");
-    if (/sqrt\(/.test(s)) out.add("根號");
-    if (/abs\(/.test(s)) out.add("絕對值");
-    if (/exp\(/.test(s)) out.add("指數");
+    // 認函數名就好，不要求後面接括號：sinx、ln x、√x、arctan(x) 原本都被當成多項式（2026-12-06 玩家回報：答對了類型卻是灰的）
+    if (/(sin|cos|tan|sec|csc|cot)/.test(s)) out.add("三角");
+    if (/(ln|log)/.test(s)) out.add("對數");
+    if (/sqrt/.test(s)) out.add("根號");
+    if (/abs/.test(s)) out.add("絕對值");
+    if (/exp/.test(s)) out.add("指數");
     for (let i = s.indexOf("^"); i >= 0; i = s.indexOf("^", i + 1)) {
       const e = operand(s, i + 1);
       if (/x/.test(e)) out.add("指數");
