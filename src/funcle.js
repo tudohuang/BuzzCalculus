@@ -261,7 +261,10 @@
 .fn-preview{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:3 4;opacity:.55}
 .fn-side{display:grid;gap:10px;align-content:start}
 .fn-clues{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.fn-clues b{font-size:.92rem}.fn-clues ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.fn-clues b{font-size:.92rem}.fn-clues-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fn-switch{position:relative;min-width:58px;height:28px;padding:0 10px 0 28px;border:1px solid var(--line);border-radius:999px;background:var(--line);color:var(--muted);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;text-align:right}
+.fn-switch::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.fn-switch.is-on{padding:0 28px 0 10px;background:#16a34a;border-color:#16a34a;color:#fff;text-align:left}.fn-switch.is-on::before{left:calc(100% - 23px)}.fn-clues ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 .fn-clues li{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,#dc2626 12%,var(--panel));color:var(--ink);font-size:.84rem;font-variant-numeric:tabular-nums}
 .fn-clues small{color:var(--muted);font-size:.8rem}
 .fn-end{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-align:center}
@@ -288,6 +291,10 @@
     const records = deps.loadRecords();
     const store = (records.funcle && records.funcle.days) || {};
     const day = store[key] || { g: [], won: false };
+    // 線索點開關（記在 records.funcle.noClues，預設開）。當天只要看過一個紅點就記 day.s＝1：
+    // 沒看過、猜了兩次以上才猜中＝「無提示」，分享時標 🙈（中途打開再關掉不算）
+    let cluesOn = !(records.funcle && records.funcle.noClues);
+    const hardWin = () => day.won && guesses.length > 1 && !day.s;
     const guesses = day.g.map((src) => ({ src, p: profile(deps.evaluate, src) })).filter((x) => x.p);
     let err = "";
     let fresh = -1; // 剛猜的那一列（翻牌動畫）
@@ -323,9 +330,10 @@
     }
     const save = () => {
       const r = deps.loadRecords();
-      r.funcle = { ...(r.funcle || {}), days: { ...((r.funcle && r.funcle.days) || {}), [key]: { g: guesses.map((x) => x.src), won: day.won } } };
+      const entry = { g: guesses.map((x) => x.src), won: day.won, ...(day.s ? { s: 1 } : {}) };
+      r.funcle = { ...(r.funcle || {}), noClues: !cluesOn, days: { ...((r.funcle && r.funcle.days) || {}), [key]: entry } };
       deps.saveRecords(r);
-      store[key] = { g: guesses.map((x) => x.src), won: day.won };
+      store[key] = entry;
     };
     // 分享：文字（貼在留言）與圖卡（限動、Threads）。只有色塊，不洩底答案
     const mood = () => (day.won ? MOODS[guesses.length - 1] : MOOD_LOST);
@@ -333,7 +341,7 @@
       const st = streakAt(key);
       const [face, word] = mood();
       return [
-        `今日函數 #${issueOf(key)}　${day.won ? guesses.length : "X"}/6 ${face} ${word}`,
+        `今日函數 #${issueOf(key)}　${day.won ? guesses.length : "X"}/6 ${face} ${word}${hardWin() ? "　🙈 無提示" : ""}`,
         st >= 2 ? `🔥 連勝 ${st} 天` : "",
         "",
         ...guesses.map((x) => tiles(x.p, T).map((t) => ({ g: "🟩", y: "🟨", x: "⬜" }[t.c])).join("")),
@@ -360,6 +368,13 @@
       g.fillText("今日函數", 130, 190);
       g.fillStyle = "#6b7067"; g.font = `500 34px ${FONT}`;
       g.fillText(`#${issueOf(key)}　${key}`, 132, 248);
+      if (hardWin()) {
+        g.font = `800 32px ${FONT}`;
+        const label = "🙈 無提示";
+        const w = g.measureText(label).width + 36;
+        round(130, 274, w, 52, 26); g.fillStyle = "#252923"; g.fill();
+        g.fillStyle = "#f6d77a"; g.fillText(label, 148, 312);
+      }
       g.textAlign = "right";
       g.fillStyle = day.won ? "#16a34a" : "#6b7280"; g.font = `900 150px ${FONT}`;
       g.fillText(`${day.won ? guesses.length : "X"}/6`, 960, 215);
@@ -412,7 +427,8 @@
       const end = done();
       const series = guesses.map((x, i) => ({ ys: x.p.ys, color: COLORS[i % COLORS.length] }));
       if (end) series.push({ ys: T.ys, color: "#dc2626", bold: true, dash: !day.won });
-      const dots = end ? [] : cluesNow();
+      const dots = end || !cluesOn ? [] : cluesNow();
+      if (dots.length && !day.s) { day.s = 1; if (guesses.length) save(); }
       const s = end ? stats() : null;
       const mx = s ? Math.max(1, ...s.dist) : 1;
       ov.innerHTML = `<div class="fn-wrap">
@@ -435,7 +451,9 @@
               <img class="fn-card" data-fn-card alt="分享圖卡預覽：今天的色塊">
               <div class="action-row" style="justify-content:center"><button type="button" class="button home-primary" data-fn="share-img">分享圖卡</button><button type="button" class="button secondary" data-fn="share">複製文字</button></div><small data-fn-copied></small>
               <span class="fn-next">下一題 <b data-fn-next>${untilNext()}</b>（台灣時間半夜 12 點）</span></div>`
-              : `<div class="fn-clues"><b>線索點</b>${dots.length ? `<ul>${dots.map((d) => `<li>f(${fmt(d.x)}) ${clueText(d.y)}</li>`).join("")}</ul>` : ""}<small>${dots.length ? `圖上的紅點是答案經過的地方。` : `猜錯一次，就會在圖上露出答案的 ${CLUES_PER_MISS} 個點。`}${guesses.length ? "" : "打字時，你的式子會先畫成虛線。"}</small></div>`}
+              : `<div class="fn-clues"><div class="fn-clues-head"><b>線索點</b><button type="button" class="fn-switch${cluesOn ? " is-on" : ""}" data-fn="clues" role="switch" aria-checked="${cluesOn}" aria-label="線索點">${cluesOn ? "開" : "關"}</button></div>${!cluesOn
+                ? `<small>${day.s ? "線索點關著。今天已經看過，猜中也不算無提示。" : `關著猜中，分享會標「🙈 無提示」。${misses() ? `已經藏了 ${Math.min(CLUE_XS.length, misses() * CLUES_PER_MISS)} 個點，打開就會露出來。` : ""}`}</small>`
+                : `${dots.length ? `<ul>${dots.map((d) => `<li>f(${fmt(d.x)}) ${clueText(d.y)}</li>`).join("")}</ul>` : ""}<small>${dots.length ? `圖上的紅點是答案經過的地方。` : `猜錯一次，就會在圖上露出答案的 ${CLUES_PER_MISS} 個點。想挑戰就關掉。`}${guesses.length ? "" : "打字時，你的式子會先畫成虛線。"}</small>`}</div>`}
           </div>
         </div>
       </div>`;
@@ -514,6 +532,14 @@
       const b = e.target.closest && e.target.closest("[data-fn]");
       if (!b) return;
       if (b.dataset.fn === "close") shut();
+      if (b.dataset.fn === "clues") {
+        cluesOn = !cluesOn;
+        const r = deps.loadRecords();
+        r.funcle = { ...(r.funcle || {}), noClues: !cluesOn };
+        deps.saveRecords(r);
+        paint();
+        return;
+      }
       if (b.dataset.fn === "share") {
         const note = ov.querySelector("[data-fn-copied]");
         const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(shareText()) : Promise.reject();
