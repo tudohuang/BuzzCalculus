@@ -111,6 +111,19 @@
       if (tiny(a)) { if (!tiny(ys[i - 1]) && !tiny(b)) { zeros += 1; i += 1; } continue; }
       if (Number.isFinite(b) && !tiny(b) && a * b < 0 && Math.abs(a - b) < 5) zeros += 1;
     }
+    // 碰到 x 軸又彈回去的零點（cos 2x + 1、sin²x、(x − 1)² 不落在格點上時）：正負號不變，上面抓不到。
+    // |f| 在格點上出現局部最小、而且夠小，就在左右兩格之間三分搜尋，真的碰到 0 才算（2026-12-06 修：使用者回報零點數不對）
+    for (let i = 1; i < ys.length - 1; i += 1) {
+      const a = ys[i - 1]; const m = ys[i]; const b = ys[i + 1];
+      if (![a, m, b].every(Number.isFinite) || [a, m, b].some(tiny) || a * m <= 0 || m * b <= 0) continue;
+      if (!(Math.abs(m) < Math.abs(a) && Math.abs(m) <= Math.abs(b) && Math.abs(m) < 0.5)) continue;
+      let lo = XS[i - 1]; let hi = XS[i + 1];
+      for (let k = 0; k < 80; k += 1) {
+        const p = lo + (hi - lo) / 3; const q = hi - (hi - lo) / 3;
+        if (Math.abs(f(p)) < Math.abs(f(q))) hi = q; else lo = p;
+      }
+      if (Math.abs(f((lo + hi) / 2)) < 1e-9) zeros += 1;
+    }
     // x → ∞：x = 10²…10⁵ 取十點。NaN（根號裡變負、ln 負數）＝沒有定義；
     // ±Infinity 是「大到電腦存不下」（e^1000 溢位）——那是往無限大走，不是沒有定義（2026-10-27 修：e^x、2^x 曾被判成沒有定義）
     const far = FAR.map(val);
@@ -152,6 +165,13 @@
     ];
   }
   function fmt(v) { const r = Math.round(v * 1000) / 1000; return Object.is(r, -0) ? "0" : String(r); }
+  // 線索點只給到小數一位：三位小數會洩底（f(−1) = −1.718 一看就是 1 − e；2026-12-06 玩家回報）。整數照實給
+  function clueText(y) {
+    if (!Number.isFinite(y)) return "= 無定義";
+    if (Math.abs(y - Math.round(y)) < 1e-9) return `= ${fmt(Math.round(y))}`;
+    const r = Math.round(y * 10) / 10;
+    return `≈ ${Object.is(r, -0) ? "0" : r}`;
+  }
 
   // 圖：x ∈ [−5, 5]、y 截在 [−6, 6]；斷開的地方斷線。dots＝線索點（答案在那些 x 的值）
   const COLORS = ["#2563eb", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777"];
@@ -308,7 +328,7 @@
               <div class="fn-dist" aria-label="幾次猜中的分布">${s.dist.map((n, i) => `<div><span>${i + 1}</span><i class="${day.won && guesses.length === i + 1 ? "is-today" : ""}" style="width:${Math.max(8, (n / mx) * 100)}%">${n}</i></div>`).join("")}</div>
               <div class="action-row" style="justify-content:center"><button type="button" class="button secondary" data-fn="share">複製結果</button></div><small data-fn-copied></small>
               <span class="fn-next">下一題 <b data-fn-next>${untilNext()}</b>（台灣時間半夜 12 點）</span></div>`
-              : `<div class="fn-clues"><b>線索點</b>${dots.length ? `<ul>${dots.map((d) => `<li>f(${fmt(d.x)}) = ${Number.isFinite(d.y) ? fmt(d.y) : "無定義"}</li>`).join("")}</ul>` : ""}<small>${dots.length ? `圖上的紅點是答案經過的地方。` : `猜錯一次，就會在圖上露出答案的 ${CLUES_PER_MISS} 個點。`}${guesses.length ? "" : "打字時，你的式子會先畫成虛線。"}</small></div>`}
+              : `<div class="fn-clues"><b>線索點</b>${dots.length ? `<ul>${dots.map((d) => `<li>f(${fmt(d.x)}) ${clueText(d.y)}</li>`).join("")}</ul>` : ""}<small>${dots.length ? `圖上的紅點是答案經過的地方。` : `猜錯一次，就會在圖上露出答案的 ${CLUES_PER_MISS} 個點。`}${guesses.length ? "" : "打字時，你的式子會先畫成虛線。"}</small></div>`}
           </div>
         </div>
       </div>`;
